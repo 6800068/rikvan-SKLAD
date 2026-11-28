@@ -3,7 +3,100 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Rikvan sklad" />
   <title>Rikvan sklad &amp; pila</title>
+  <script>
+    (function initPwaManifestAndIcons() {
+      try {
+        function renderLogoPng(size) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, size, size);
+
+          const pad = size * 0.22;
+          const scale = (size - pad * 2) / 36;
+          ctx.save();
+          ctx.translate(pad, pad);
+          ctx.scale(scale, scale);
+
+          // L-profil
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.moveTo(5, 5);
+          ctx.lineTo(11, 5);
+          ctx.lineTo(11, 25);
+          ctx.lineTo(31, 25);
+          ctx.lineTo(31, 31);
+          ctx.lineTo(5, 31);
+          ctx.closePath();
+          ctx.fill();
+
+          // Jekl
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 2.6;
+          ctx.strokeRect(14, 5, 9, 9);
+
+          // Trubka
+          ctx.beginPath();
+          ctx.arc(27.5, 18.5, 4.2, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Pásovina
+          ctx.fillRect(14, 17.5, 6, 4.5);
+          ctx.restore();
+
+          return canvas.toDataURL('image/png');
+        }
+
+        const icon192 = renderLogoPng(192);
+        const icon512 = renderLogoPng(512);
+
+        const favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        favicon.type = 'image/png';
+        favicon.href = icon192;
+        document.head.appendChild(favicon);
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = icon192;
+        document.head.appendChild(appleIcon);
+
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          const startUrl = window.location.origin + window.location.pathname;
+          const manifestObj = {
+            id: startUrl,
+            name: 'Rikvan sklad & pila',
+            short_name: 'Rikvan sklad',
+            description: 'Sklad hutního materiálu, evidence kusů, délek a řezání pilou',
+            start_url: startUrl,
+            scope: window.location.origin + '/',
+            display: 'standalone',
+            orientation: 'any',
+            background_color: '#ffffff',
+            theme_color: '#0f172a',
+            icons: [
+              { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+              { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+              { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+              { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+            ]
+          };
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+          document.head.appendChild(manifestLink);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js"></script>
@@ -2836,7 +2929,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
 
     async function pickPcDirectory() {
       if (!window.showDirectoryPicker) {
-        alert('Tento prohlížeč nepodporuje přímý výběr složky. Použijte Google Chrome nebo Microsoft Edge na PC.');
+        alert('Tento prohlížeč nepodporuje přímý výběr složky. Použte Google Chrome nebo Microsoft Edge na PC.');
         return;
       }
       try {
