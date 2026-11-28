@@ -1,0 +1,3496 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Rikvan sklad &amp; pila</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      -webkit-text-size-adjust: 100%;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sjednocené ovládací prvky */
+    .btn-std {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 2.5rem;
+      padding: 0 0.85rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 1;
+      color: #0f172a;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .btn-std:hover {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .btn-std:active {
+      background-color: #f1f5f9;
+    }
+    .btn-std:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary-outline {
+      border-color: #0f172a;
+      font-weight: 600;
+    }
+    .btn-sm {
+      height: 1.85rem;
+      padding: 0 0.55rem;
+      font-size: 0.78rem;
+      border-radius: 0.375rem;
+    }
+
+    .inp-std {
+      width: 100%;
+      min-width: 0;
+      height: 2.4rem;
+      padding: 0 0.7rem;
+      font-size: 0.9rem;
+      color: #0f172a;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      outline: none;
+    }
+    .inp-std:focus {
+      border-color: #0f172a;
+    }
+    @media (max-width: 640px) {
+      .inp-std {
+        font-size: 16px;
+      }
+    }
+
+    /* Barevné štítky jakostí */
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.15rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.25;
+      border-radius: 0.375rem;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+      white-space: nowrap;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .grade-green {
+      background-color: #f0fdf4 !important;
+      border-color: #16a34a !important;
+      color: #166534 !important;
+    }
+    .grade-blue {
+      background-color: #eff6ff !important;
+      border-color: #2563eb !important;
+      color: #1e40af !important;
+    }
+    .grade-orange {
+      background-color: #fff7ed !important;
+      border-color: #ea580c !important;
+      color: #9a3412 !important;
+    }
+    .grade-yellow {
+      background-color: #fefce8 !important;
+      border-color: #ca8a04 !important;
+      color: #854d0e !important;
+    }
+    .grade-neutral {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+    }
+
+    /* Záložky */
+    .tab-btn {
+      padding: 0.65rem 0.25rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #64748b;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover {
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      color: #0f172a;
+      font-weight: 600;
+      border-bottom-color: #0f172a;
+    }
+
+    /* Tabulky */
+    .tbl-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.5rem;
+      background: #ffffff;
+    }
+    table.stock-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    table.stock-table th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #475569;
+      background-color: #f8fafc;
+      padding: 0.6rem 0.7rem;
+      border-bottom: 1px solid #cbd5e1;
+      white-space: nowrap;
+    }
+    table.stock-table td {
+      padding: 0.55rem 0.7rem;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    table.stock-table tr.cat-row td {
+      background-color: #f1f5f9;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #1e293b;
+      padding: 0.45rem 0.7rem;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    table.stock-table tr.total-row td {
+      background-color: #f8fafc;
+      font-weight: 700;
+      color: #0f172a;
+      border-top: 2px solid #94a3b8;
+      border-bottom: none;
+      padding: 0.65rem 0.7rem;
+    }
+
+    /* Náhled tisku A4 na obrazovce */
+    .a4-paper-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      margin: 0 auto;
+      padding: 14mm 12mm;
+      width: 100%;
+    }
+    .a4-paper-sheet.landscape {
+      max-width: 297mm;
+    }
+    .a4-paper-sheet.portrait {
+      max-width: 210mm;
+    }
+    @media (max-width: 768px) {
+      .a4-paper-sheet {
+        padding: 12px 10px;
+      }
+    }
+    table.preview-print-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    table.preview-print-table th {
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      text-align: left;
+    }
+    table.preview-print-table td {
+      padding: 4px 6px;
+      border: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    table.preview-print-table tr.p-cat td {
+      background: #f8fafc;
+      font-weight: 700;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+    table.preview-print-table tr.p-tot td {
+      background: #f1f5f9;
+      font-weight: 700;
+      border-top: 1.5px solid #64748b;
+    }
+
+    /* Tiskové styly */
+    @media print {
+      @page {
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      body.printing-preview #appMain {
+        display: none !important;
+      }
+      body.printing-preview #printPreviewModal {
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      body.printing-preview #printPreviewBox {
+        border: none !important;
+        box-shadow: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      body.printing-preview #printPreviewToolbar {
+        display: none !important;
+      }
+      body.printing-preview #printPreviewBody {
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+      body.printing-preview .a4-paper-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .grade-badge {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900">
+
+  <div id="appMain" class="w-full min-h-screen px-3 sm:px-6 py-4 sm:py-5">
+    <!-- Záhlaví: Logo + nadpis spojené v jednom řádku -->
+    <header class="pb-4 border-b border-slate-200">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Levá část: 1. řádek Logo + Nadpis, 2. řádek Poslední aktualizace -->
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5">
+            <!-- Černé logo Návrh #02 (Sestava profilů) -->
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0" aria-hidden="true">
+              <path d="M5 5H11V25H31V31H5V5Z" fill="#000000"/>
+              <rect x="14" y="5" width="9" height="9" stroke="#000000" stroke-width="2.6"/>
+              <circle cx="27.5" cy="18.5" r="4.2" stroke="#000000" stroke-width="2.6"/>
+              <rect x="14" y="17.5" width="6" height="4.5" fill="#000000"/>
+            </svg>
+            <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-950 whitespace-nowrap leading-none">
+              Rikvan sklad &amp; pila
+            </h1>
+          </div>
+          <p class="mt-1.5 text-xs sm:text-sm text-slate-600 tabular-nums">
+            Poslední aktualizace skladu: <strong id="lastUpdateText" class="font-semibold text-slate-900">—</strong>
+          </p>
+        </div>
+
+        <!-- Pravá část: Sjednocená tlačítka (2x2 na mobilu, 1 řádek na PC) -->
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 no-print">
+          <button type="button" onclick="openScanModal()" class="btn-std">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span>Naskenovat nákup</span>
+          </button>
+
+          <button type="button" onclick="openManualModal()" class="btn-std">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Ruční příjem</span>
+          </button>
+
+          <button type="button" onclick="openSyncModal()" class="btn-std">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"/>
+              <polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            <span>Aktualizovat sklad</span>
+          </button>
+
+          <button type="button" onclick="openPdfModal()" class="btn-std">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Tisk / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigace záložek -->
+      <nav class="mt-4 grid grid-cols-2 sm:flex sm:items-center gap-x-6 gap-y-1 border-t border-slate-100 pt-1 no-print" aria-label="Hlavní navigace">
+        <button type="button" id="tab-list" onclick="switchTab('list')" class="tab-btn active text-left sm:text-center">1. Sklad</button>
+        <button type="button" id="tab-balance" onclick="switchTab('balance')" class="tab-btn text-left sm:text-center">2. Bilance</button>
+        <button type="button" id="tab-calc" onclick="switchTab('calc')" class="tab-btn text-left sm:text-center">3. Kalkulačka kg</button>
+        <button type="button" id="tab-backup" onclick="switchTab('backup')" class="tab-btn text-left sm:text-center">4. Záloha a API</button>
+      </nav>
+    </header>
+
+    <!-- ZÁLOŽKA 1: SKLAD -->
+    <main id="view-list" class="pt-4">
+      <!-- Vyhledávací lišta (jeden čistý řádek filtrů) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 mb-3 no-print">
+        <div class="lg:col-span-2">
+          <label for="searchInput" class="block text-xs font-medium text-slate-600 mb-1">Hledat profil / rozměr</label>
+          <input id="searchInput" type="text" oninput="renderStockTable()" placeholder="Např. HEB 140, 120×8, 80x80, S355..." class="inp-std" />
+        </div>
+
+        <div>
+          <label for="filterCategory" class="block text-xs font-medium text-slate-600 mb-1">Typ profilu</label>
+          <select id="filterCategory" onchange="renderStockTable()" class="inp-std">
+            <option value="ALL">Všechny profily</option>
+            <option value="Jekly">Jekly</option>
+            <option value="Nosníky HEA/HEB/I/IPE">Nosníky HEA/HEB/I/IPE</option>
+            <option value="Profily U / UPE">Profily U / UPE</option>
+            <option value="Profily L">Profily L</option>
+            <option value="Plochá ocel">Plochá ocel</option>
+            <option value="Trubky">Trubky</option>
+            <option value="Kruhová ocel">Kruhová ocel</option>
+            <option value="Čtvercová ocel">Čtvercová ocel</option>
+            <option value="Šestihranná ocel">Šestihranná ocel</option>
+            <option value="Ostatní">Ostatní</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterGrade" class="block text-xs font-medium text-slate-600 mb-1">Jakost</label>
+          <select id="filterGrade" onchange="renderStockTable()" class="inp-std">
+            <option value="ALL">Všechny jakosti</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterPurchaseDate" class="block text-xs font-medium text-slate-600 mb-1">Datum nákupu</label>
+          <select id="filterPurchaseDate" onchange="renderStockTable()" class="inp-std">
+            <option value="ALL">Všechna data</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <div>
+            <label for="filterDateFrom" class="block text-xs font-medium text-slate-600 mb-1">Od data</label>
+            <input id="filterDateFrom" type="date" onchange="renderStockTable()" class="inp-std px-2 text-xs" />
+          </div>
+          <div>
+            <label for="filterDateTo" class="block text-xs font-medium text-slate-600 mb-1">Do data</label>
+            <input id="filterDateTo" type="date" onchange="renderStockTable()" class="inp-std px-2 text-xs" />
+          </div>
+        </div>
+      </div>
+
+      <div id="activeFilterBar" class="hidden items-center justify-between mb-3 text-xs text-slate-600 no-print">
+        <span id="filterSummaryText">Zobrazeno položek: 0</span>
+        <button type="button" onclick="resetFilters()" class="btn-std btn-sm">Vymazat filtry</button>
+      </div>
+
+      <!-- Hlavní skladová tabulka -->
+      <div class="tbl-wrap">
+        <table class="stock-table">
+          <thead>
+            <tr>
+              <th>Profil a rozměr</th>
+              <th>Jakost</th>
+              <th>Datum nákupu</th>
+              <th>Kusy a délky (mm)</th>
+              <th class="text-right">Délka (m)</th>
+              <th class="text-right">kg/m</th>
+              <th class="text-right">Hmotnost (kg)</th>
+              <th class="text-right no-print">Akce</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- ZÁLOŽKA 2: BILANCE -->
+    <section id="view-balance" class="hidden pt-4">
+      <div class="w-full border border-slate-200 rounded-lg p-3.5 sm:p-4 mb-4 bg-white">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+          <div>
+            <label for="balanceDate" class="block text-xs font-medium text-slate-600 mb-1">Bilance k datu</label>
+            <input id="balanceDate" type="date" onchange="renderBalanceView()" class="inp-std" />
+          </div>
+          <div>
+            <label for="balanceMode" class="block text-xs font-medium text-slate-600 mb-1">Režim výběru</label>
+            <select id="balanceMode" onchange="renderBalanceView()" class="inp-std">
+              <option value="LTE">Stav k datu (nákupy &le; zvolené datum)</option>
+              <option value="EQ">Pouze konkrétní datum nákupu (=)</option>
+            </select>
+          </div>
+          <div class="text-sm text-slate-700 pb-1.5 tabular-nums">
+            Celkem: <strong id="balanceGrandSummary" class="text-slate-950">0 položek · 0 ks · 0,00 m · 0,0 kg</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 mb-2">Bilance podle typu profilu</h2>
+          <div class="tbl-wrap">
+            <table class="stock-table">
+              <thead>
+                <tr>
+                  <th>Typ profilu</th>
+                  <th class="text-right">Položek</th>
+                  <th class="text-right">Kusů</th>
+                  <th class="text-right">Délka (m)</th>
+                  <th class="text-right">Hmotnost (kg)</th>
+                </tr>
+              </thead>
+              <tbody id="balanceByCategoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 mb-2">Bilance podle jakosti materiálu</h2>
+          <div class="tbl-wrap">
+            <table class="stock-table">
+              <thead>
+                <tr>
+                  <th>Jakost</th>
+                  <th class="text-right">Položek</th>
+                  <th class="text-right">Kusů</th>
+                  <th class="text-right">Délka (m)</th>
+                  <th class="text-right">Hmotnost (kg)</th>
+                </tr>
+              </thead>
+              <tbody id="balanceByGradeBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-sm font-bold text-slate-900 mb-2">Přehled podle data nákupu</h2>
+        <div class="tbl-wrap">
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>Datum nákupu</th>
+                <th class="text-right">Položek</th>
+                <th class="text-right">Kusů</th>
+                <th class="text-right">Délka (m)</th>
+                <th class="text-right">Hmotnost (kg)</th>
+              </tr>
+            </thead>
+            <tbody id="balanceByDateBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZÁLOŽKA 3: KALKULAČKA KG (Od kraje ke kraji, bez karty vzorců) -->
+    <section id="view-calc" class="hidden pt-4">
+      <div class="w-full border border-slate-200 rounded-lg p-4 sm:p-5 bg-white">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Přepočet rozměrů a délky na kg</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-3.5">
+          <div>
+            <label for="calcType" class="block text-xs font-medium text-slate-600 mb-1">Tvar / typ výpočtu</label>
+            <select id="calcType" onchange="updateCalcInputs()" class="inp-std">
+              <option value="flat">Plochá ocel / Hranol (b × t)</option>
+              <option value="round">Kruhová ocel / Kulatina (Ø d)</option>
+              <option value="square">Čtvercová tyč (a × a)</option>
+              <option value="hex">Šestihranná tyč (s)</option>
+              <option value="tube">Trubka (D × t)</option>
+              <option value="rhs_10210">Jekl bezešvý EN 10210 (h × b × t)</option>
+              <option value="rhs_10219">Jekl svařovaný EN 10219 (h × b × t)</option>
+              <option value="en_profile">Normový profil EN (HEA, HEB, I, IPE, U, UPE, L, T)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="calcMaterial" class="block text-xs font-medium text-slate-600 mb-1">Materiál / hustota &rho;</label>
+            <select id="calcMaterial" onchange="recalcWeight()" class="inp-std">
+              <option value="7.85|S235JR">Ocel S235 (7,85 g/cm³)</option>
+              <option value="7.85|S355J2">Ocel S355 (7,85 g/cm³)</option>
+              <option value="7.85|P235GH">Tlaková ocel P235GH (7,85 g/cm³)</option>
+              <option value="7.85|P265GH">Tlaková ocel P265GH (7,85 g/cm³)</option>
+              <option value="7.85|16Mo3">Žárupevná ocel 16Mo3 (7,85 g/cm³)</option>
+              <option value="7.85|Corten">Ocel Corten (7,85 g/cm³)</option>
+              <option value="7.90|1.4301">Nerez 1.4301 / 304 (7,90 g/cm³)</option>
+              <option value="8.00|1.4571">Nerez 1.4571 / 1.4404 (8,00 g/cm³)</option>
+              <option value="2.70|AlMgSi0.5">Hliník (2,70 g/cm³)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="calcDimContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-3.5"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+          <div>
+            <label for="calcPieces" class="block text-xs font-medium text-slate-600 mb-1">Počet kusů (ks)</label>
+            <input id="calcPieces" type="number" min="1" step="1" value="1" oninput="recalcWeight()" class="inp-std" />
+          </div>
+          <div>
+            <label for="calcLengthMm" class="block text-xs font-medium text-slate-600 mb-1">Délka 1 kusu (mm)</label>
+            <input id="calcLengthMm" type="number" min="1" step="1" value="6000" oninput="recalcWeight()" class="inp-std" />
+          </div>
+        </div>
+
+        <div class="w-full border border-slate-200 rounded-lg p-3.5 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1 tabular-nums">
+            <div>
+              <div class="text-xs text-slate-500">Hmotnost 1 m</div>
+              <div id="calcResKgM" class="text-base font-bold text-slate-900">0,00 kg/m</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">Celková délka</div>
+              <div id="calcResLenM" class="text-base font-bold text-slate-900">0,00 m</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">Hmotnost 1 ks</div>
+              <div id="calcResKgPc" class="text-base font-bold text-slate-900">0,0 kg</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">Celkem hmotnost</div>
+              <div id="calcResKgTot" class="text-base font-bold text-slate-950">0,0 kg</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="transferCalcToReceipt()" class="btn-std btn-primary-outline shrink-0">
+            Vložit do skladu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZÁLOŽKA 4: ZÁLOHA A API -->
+    <section id="view-backup" class="hidden pt-4 space-y-4">
+      <div class="w-full border border-slate-200 rounded-lg p-4 bg-white">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Exporty a aktualizace dat skladu</h2>
+        <p class="text-xs text-slate-600 mb-3">
+          Poslední aktualizace skladu: <strong id="backupLastUpdateText" class="text-slate-900">—</strong>
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="openSyncModal()" class="btn-std btn-primary-outline">Aktualizovat sklad ze souboru</button>
+          <button type="button" onclick="exportCsv()" class="btn-std">Export CSV (Excel)</button>
+          <button type="button" onclick="exportJsonBackup()" class="btn-std">Export JSON zálohy</button>
+          <button type="button" onclick="restoreDefaultInventory()" class="btn-std">Obnovit výchozí inventuru (25. 11. 2026)</button>
+        </div>
+      </div>
+
+      <div class="w-full border border-slate-200 rounded-lg p-4 bg-white">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Výchozí složka pro ukládání na PC (Rikvan sklad)</h2>
+        <p class="text-xs text-slate-600 mb-3">
+          V prohlížeči Chrome/Edge na PC vyberte složku <strong>Rikvan sklad</strong>. Prohlížeč si ji zapamatuje pro ukládání PDF i datových záloh.
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="pickPcDirectory()" class="btn-std">Vybrat složku na PC</button>
+          <button type="button" onclick="clearPcDirectory()" class="btn-std">Odpojit složku</button>
+        </div>
+        <p id="pcDirStatusText" class="mt-2 text-xs text-slate-600">Stav složky: Nevybrána</p>
+      </div>
+
+      <div class="w-full border border-slate-200 rounded-lg p-4 bg-white">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Gemini API klíč pro skenování dokladů (PDF / JPG)</h2>
+        <p class="text-xs text-slate-600 mb-3">
+          V náhledu zde v chatu klíč zadávat nemusíte. Pokud soubor uložíte do PC nebo na GitHub, vložte svůj bezplatný klíč z Google AI Studia.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2 max-w-2xl">
+          <input id="apiKeyInput" type="password" placeholder="AIzaSy... (v náhledu nechte prázdné)" class="inp-std" />
+          <div class="flex gap-2">
+            <button type="button" onclick="saveUserApiKey()" class="btn-std">Uložit klíč</button>
+            <button type="button" onclick="clearUserApiKey()" class="btn-std">Smazat</button>
+          </div>
+        </div>
+        <p id="apiKeyStatusText" class="mt-2 text-xs text-slate-600">Stav: Automatický režim</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL 1: HROMADNÝ RUČNÍ PŘÍJEM / ÚPRAVA POLOŽKY -->
+  <div id="manualModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-2 sm:p-4 no-print">
+    <div class="bg-white border border-slate-300 rounded-lg w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <h2 id="manualModalTitle" class="text-base font-bold text-slate-900">Ruční příjem materiálu</h2>
+        <button type="button" onclick="closeManualModal()" class="btn-std btn-sm" aria-label="Zavřít">✕</button>
+      </div>
+
+      <div class="p-3 sm:p-4 overflow-y-auto space-y-4">
+        <input type="hidden" id="editItemId" value="" />
+
+        <!-- Společná hlavička dokladu -->
+        <div id="manualBatchMetaRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-3 border-b border-slate-200">
+          <div>
+            <label for="manPurchaseDate" class="block text-xs font-medium text-slate-600 mb-1">Datum nákupu / dodání</label>
+            <input id="manPurchaseDate" type="date" class="inp-std" />
+          </div>
+          <div>
+            <label for="manAddedDate" class="block text-xs font-medium text-slate-600 mb-1">Datum přidání do skladu</label>
+            <input id="manAddedDate" type="date" class="inp-std" />
+          </div>
+        </div>
+
+        <!-- Zadávací záhlaví aktuální položky -->
+        <div class="border border-slate-200 rounded-lg p-3 bg-slate-50/60 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="manCategory" class="block text-xs font-medium text-slate-600 mb-1">Typ profilu *</label>
+              <select id="manCategory" onchange="handleManualCategoryChange()" class="inp-std">
+                <option value="Jekly">Jekly</option>
+                <option value="Nosníky HEA/HEB/I/IPE">Nosníky HEA/HEB/I/IPE</option>
+                <option value="Profily U / UPE">Profily U / UPE</option>
+                <option value="Profily L">Profily L</option>
+                <option value="Plochá ocel">Plochá ocel</option>
+                <option value="Trubky">Trubky</option>
+                <option value="Kruhová ocel">Kruhová ocel</option>
+                <option value="Čtvercová ocel">Čtvercová ocel</option>
+                <option value="Šestihranná ocel">Šestihranná ocel</option>
+                <option value="Ostatní">Ostatní</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="manCalcType" class="block text-xs font-medium text-slate-600 mb-1">Způsob výpočtu kg</label>
+              <select id="manCalcType" onchange="updateManualDimFields()" class="inp-std">
+                <option value="rhs_10219">Jekl svařovaný EN 10219</option>
+                <option value="rhs_10210">Jekl bezešvý EN 10210</option>
+                <option value="en_profile">Normový profil EN (HEA/HEB/I/IPE/U/UPE/L/T)</option>
+                <option value="flat">Plochá ocel / Hranol (b × t)</option>
+                <option value="tube">Trubka (D × t)</option>
+                <option value="round">Kruhová ocel (Ø d)</option>
+                <option value="square">Čtvercová ocel (a × a)</option>
+                <option value="hex">Šestihranná ocel (s)</option>
+                <option value="fixed">Pevná hmotnost (kg)</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="manGrade" class="block text-xs font-medium text-slate-600">Jakost *</label>
+                <span id="manGradePreview" class="grade-badge grade-neutral">S235JR</span>
+              </div>
+              <input id="manGrade" type="text" list="gradeSuggestions" value="S235JR" oninput="updateManualGradePreview()" class="inp-std" />
+              <datalist id="gradeSuggestions">
+                <option value="S235JR"></option>
+                <option value="S235JRH"></option>
+                <option value="S355J2"></option>
+                <option value="S355J2H"></option>
+                <option value="S355J2+N"></option>
+                <option value="1.4301"></option>
+                <option value="1.4571"></option>
+                <option value="1.4404"></option>
+                <option value="Corten"></option>
+                <option value="P235GH"></option>
+                <option value="P235GH TC1"></option>
+                <option value="P265GH"></option>
+                <option value="P265GH TC1"></option>
+                <option value="16Mo3"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="manName" class="block text-xs font-medium text-slate-600 mb-1">Název profilu a rozměr *</label>
+              <input id="manName" type="text" placeholder="Např. Jekl svařovaný 80×80×4 nebo HEB 160" class="inp-std" />
+            </div>
+            <div id="manDimFields" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Kusy a délky (plně responzivní pro mobil 9:16 i PC) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-slate-600">Kusy a délky (mm)</span>
+              <button type="button" onclick="addManualPieceRow()" class="btn-std btn-sm">+ Přidat další délku</button>
+            </div>
+            <div id="manPieceRows" class="space-y-2"></div>
+          </div>
+
+          <!-- Živý součet aktuální položky + tlačítko přidat do seznamu níže -->
+          <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div id="manCurrentCalcSummary" class="text-xs sm:text-sm text-slate-700 tabular-nums">
+              kg/m: <strong>0,00 kg/m</strong> · Kusů: <strong>0 ks</strong> · Délka: <strong>0,00 m</strong> · Hmotnost: <strong>0,0 kg</strong>
+            </div>
+            <button type="button" id="btnQueueManualItem" onclick="queueCurrentManualItem(true)" class="btn-std btn-primary-outline">
+              + Přidat do seznamu níže
+            </button>
+          </div>
+        </div>
+
+        <!-- Seznam připravených položek příjmu (od shora dolů) -->
+        <div id="manualBatchListSection" class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Připravené položky příjmu (<span id="manualQueueCount">0</span>)</h3>
+              <p class="text-xs text-slate-500">Položky se řadí postupně od shora dolů i při změně typu profilu v záhlaví.</p>
+            </div>
+            <button type="button" onclick="clearManualQueue()" class="btn-std btn-sm">Vyčistit seznam</button>
+          </div>
+
+          <div class="tbl-wrap">
+            <table class="stock-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Profil a rozměr</th>
+                  <th>Jakost</th>
+                  <th>Kusy × délka (mm)</th>
+                  <th class="text-right">Hmotnost</th>
+                  <th class="text-right">Akce</th>
+                </tr>
+              </thead>
+              <tbody id="manualQueueTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div id="manualModalTotalFooter" class="text-xs sm:text-sm font-semibold text-slate-800 tabular-nums">
+          Celkem k naskladnění: 0 položek · 0,0 kg
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" onclick="closeManualModal()" class="btn-std">Zrušit</button>
+          <button type="button" id="btnSaveManual" onclick="saveManualReceipt()" class="btn-std btn-primary-outline">Naskladnit do skladu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: HROMADNÉ SKENOVÁNÍ NÁKUPU (PDF / JPG) -->
+  <div id="scanModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-2 sm:p-4 no-print">
+    <div class="bg-white border border-slate-300 rounded-lg w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Naskenovat nákup materiálu (PDF / JPG)</h2>
+          <p class="text-xs text-slate-600">Vyberte jeden nebo více souborů najednou — velké fotky se automaticky optimalizují.</p>
+        </div>
+        <button type="button" onclick="closeScanModal()" class="btn-std btn-sm" aria-label="Zavřít">✕</button>
+      </div>
+
+      <div class="p-3 sm:p-4 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <!-- Výběr více souborů (jediné čisté tlačítko + drag & drop) -->
+          <div id="scanDropZone" onclick="document.getElementById('scanFileInput').click()" class="lg:col-span-2 border-2 border-dashed border-slate-300 hover:border-slate-500 rounded-lg p-4 text-center cursor-pointer flex flex-col items-center justify-center bg-slate-50/60">
+            <input id="scanFileInput" type="file" accept="image/*,.pdf,application/pdf" multiple onchange="handleScanFilesSelected(this.files)" class="hidden" />
+            <div class="text-sm font-semibold text-slate-900 mb-1">Vybrat soubory (PDF / JPG) nebo přetáhnout sem</div>
+            <div class="text-xs text-slate-500">Podporuje hromadný výběr více fotek či PDF stran najednou</div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label for="scanPurchaseDate" class="block text-xs font-medium text-slate-600 mb-1">Datum nákupu (z dokladu)</label>
+              <input id="scanPurchaseDate" type="date" class="inp-std" />
+            </div>
+            <div>
+              <label for="scanAddedDate" class="block text-xs font-medium text-slate-600 mb-1">Datum přidání do skladu</label>
+              <input id="scanAddedDate" type="date" class="inp-std" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Fronta nahraných souborů -->
+        <div id="scanQueueBox" class="hidden border border-slate-200 rounded-lg p-3 bg-white space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">Připravené soubory (<span id="scanFilesCount">0</span>)</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="clearScanQueue()" class="btn-std btn-sm">Odebrat vše</button>
+              <button type="button" id="btnRunAiScan" onclick="runAiScanAll()" class="btn-std btn-primary-outline">Přečíst a dešifrovat vše</button>
+            </div>
+          </div>
+          <div id="scanFilesList" class="divide-y divide-slate-100 text-xs"></div>
+          <div id="scanStatusMsg" class="text-xs font-medium text-slate-700"></div>
+        </div>
+
+        <!-- Kontrola položek před naskladněním -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-900">Kontrola položek před naskladněním</h3>
+            <button type="button" onclick="addEmptyScannedRow()" class="btn-std btn-sm">+ Přidat řádek ručně</button>
+          </div>
+          <div class="tbl-wrap">
+            <table class="stock-table">
+              <thead>
+                <tr>
+                  <th>Kategorie &amp; výpočet</th>
+                  <th>Název profilu</th>
+                  <th>Rozměr (mm) / EN</th>
+                  <th>Jakost</th>
+                  <th>Kusy</th>
+                  <th>Délka (mm)</th>
+                  <th class="text-right">Délka / kg</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="scannedItemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div id="scanSummaryFooter" class="text-xs sm:text-sm font-semibold text-slate-800 tabular-nums">
+          Položek: 0 · Celkem ks: 0 ks · Celkem délka: 0,00 m · Celkem hmotnost: 0,0 kg
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" onclick="closeScanModal()" class="btn-std">Zrušit</button>
+          <button type="button" onclick="commitScannedItems()" class="btn-std btn-primary-outline">Naskladnit do skladu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: DÍLENSKÝ ŘEZ PILOU -->
+  <div id="cutModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-3 no-print">
+    <div class="bg-white border border-slate-300 rounded-lg w-full max-w-md overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <h2 class="text-base font-bold text-slate-900">Dílenský řez pilou</h2>
+        <button type="button" onclick="closeCutModal()" class="btn-std btn-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input type="hidden" id="cutItemId" />
+        <div id="cutItemInfo" class="text-sm font-semibold text-slate-900"></div>
+        <div>
+          <label for="cutSourceLength" class="block text-xs font-medium text-slate-600 mb-1">Z jakého kusu uřezat</label>
+          <select id="cutSourceLength" onchange="updateCutPreview()" class="inp-std"></select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="cutPiecesCount" class="block text-xs font-medium text-slate-600 mb-1">Počet ks</label>
+            <input id="cutPiecesCount" type="number" min="1" value="1" oninput="updateCutPreview()" class="inp-std" />
+          </div>
+          <div>
+            <label for="cutTargetLength" class="block text-xs font-medium text-slate-600 mb-1">Délka řezu (mm)</label>
+            <input id="cutTargetLength" type="number" min="1" value="1000" oninput="updateCutPreview()" class="inp-std" />
+          </div>
+          <div>
+            <label for="cutKerfMm" class="block text-xs font-medium text-slate-600 mb-1">Prořez (mm)</label>
+            <input id="cutKerfMm" type="number" min="0" value="2" oninput="updateCutPreview()" class="inp-std" />
+          </div>
+        </div>
+        <div id="cutPreviewText" class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded p-2.5"></div>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button type="button" onclick="closeCutModal()" class="btn-std">Zrušit</button>
+        <button type="button" onclick="executeCut()" class="btn-std btn-primary-outline">Provést řez</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: AKTUALIZACE SKLADU ZE SOUBORU (PC / TELEFON) -->
+  <div id="syncModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-3 no-print">
+    <div class="bg-white border border-slate-300 rounded-lg w-full max-w-lg overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <h2 class="text-base font-bold text-slate-900">Aktualizovat sklad ze souboru</h2>
+        <button type="button" onclick="closeSyncModal()" class="btn-std btn-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-4">
+        <div class="text-xs text-slate-600">
+          Aktuální stav v prohlížeči: <strong id="syncCurrentMeta" class="text-slate-900">—</strong>
+        </div>
+
+        <div class="border border-slate-200 rounded-lg p-3 space-y-2.5">
+          <div class="text-sm font-semibold text-slate-900">1. Načíst aktualizaci do aplikace</div>
+          <div>
+            <label for="syncImportMode" class="block text-xs font-medium text-slate-600 mb-1">Způsob aktualizace</label>
+            <select id="syncImportMode" class="inp-std">
+              <option value="REPLACE">Nahradit celý sklad ze souboru</option>
+              <option value="MERGE">Sloučit a doplnit nové položky</option>
+            </select>
+          </div>
+          <input id="syncFileInput" type="file" accept=".json,.csv,application/json,text/csv" onchange="handleSyncFileUpload(this.files[0])" class="hidden" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="document.getElementById('syncFileInput').click()" class="btn-std w-full">Vybrat soubor (JSON / CSV)</button>
+            <button type="button" onclick="loadLatestFromPcDir()" class="btn-std w-full">Načíst ze složky na PC</button>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-lg p-3 space-y-2.5">
+          <div class="text-sm font-semibold text-slate-900">2. Uložit data pro druhé zařízení</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="saveDataToPcDir()" class="btn-std w-full">Uložit do složky na PC</button>
+            <button type="button" onclick="shareDataForMobile()" class="btn-std w-full">Sdílet / Google Disk</button>
+          </div>
+        </div>
+
+        <div id="syncStatusMsg" class="text-xs font-medium text-slate-700"></div>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button type="button" onclick="closeSyncModal()" class="btn-std">Zavřít</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: NASTAVENÍ TISKU A PDF -->
+  <div id="pdfModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-3 no-print">
+    <div class="bg-white border border-slate-300 rounded-lg w-full max-w-md overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <h2 class="text-base font-bold text-slate-900">Tisk A4 a uložení PDF</h2>
+        <button type="button" onclick="closePdfModal()" class="btn-std btn-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div>
+          <span class="block text-xs font-medium text-slate-600 mb-1.5">Obsah výstupu</span>
+          <div class="space-y-1.5 text-sm">
+            <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2.5 cursor-pointer">
+              <input type="radio" name="pdfScope" value="LIST" checked />
+              <span><strong>1. Aktuální seznam skladu</strong></span>
+            </label>
+            <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2.5 cursor-pointer">
+              <input type="radio" name="pdfScope" value="BALANCE" />
+              <span><strong>2. Souhrnná bilance</strong></span>
+            </label>
+            <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2.5 cursor-pointer">
+              <input type="radio" name="pdfScope" value="FULL" />
+              <span><strong>3. Kompletní protokol</strong> (sklad + bilance)</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="pdfOrientation" class="block text-xs font-medium text-slate-600 mb-1">Orientace stránky A4</label>
+          <select id="pdfOrientation" class="inp-std">
+            <option value="landscape">A4 na šířku (doporučeno)</option>
+            <option value="portrait">A4 na výšku</option>
+          </select>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <!-- Náhled tisku před tiskem -->
+          <button type="button" onclick="openPrintPreview()" class="btn-std btn-primary-outline w-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Náhled tisku A4 / Vytisknout</span>
+          </button>
+
+          <button type="button" onclick="handlePdfAction('pc_folder')" class="btn-std w-full">
+            Uložit PDF do složky na PC
+          </button>
+
+          <button type="button" onclick="handlePdfAction('gdrive')" class="btn-std w-full">
+            Uložit PDF na Google Disk
+          </button>
+
+          <button type="button" onclick="handlePdfAction('download')" class="btn-std w-full">
+            Stáhnout PDF
+          </button>
+        </div>
+
+        <div id="pdfStatusMsg" class="text-xs font-medium text-slate-700"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: NÁHLED TISKU A4 PŘED SAMOTNÝM TISKEM -->
+  <div id="printPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex flex-col">
+    <div id="printPreviewBox" class="w-full h-full flex flex-col bg-slate-200 overflow-hidden">
+      <!-- Horní lišta náhledu -->
+      <div id="printPreviewToolbar" class="bg-white border-b border-slate-300 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-sm sm:text-base font-bold text-slate-900">Náhled tisku A4</span>
+          <span id="printPreviewMetaBadge" class="text-xs text-slate-500 hidden sm:inline"></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="previewScopeSelect" onchange="renderPrintPreviewContent()" class="inp-std !h-9 !text-xs !w-auto">
+            <option value="LIST">1. Seznam skladu</option>
+            <option value="BALANCE">2. Bilance</option>
+            <option value="FULL">3. Kompletní protokol</option>
+          </select>
+
+          <select id="previewOrientSelect" onchange="renderPrintPreviewContent()" class="inp-std !h-9 !text-xs !w-auto">
+            <option value="landscape">A4 na šířku</option>
+            <option value="portrait">A4 na výšku</option>
+          </select>
+
+          <button type="button" onclick="triggerNativePrintFromPreview()" class="btn-std btn-primary-outline !h-9">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Vytisknout</span>
+          </button>
+
+          <button type="button" onclick="savePdfFromPreview()" class="btn-std !h-9">
+            Uložit PDF
+          </button>
+
+          <button type="button" onclick="closePrintPreview()" class="btn-std !h-9">
+            Zavřít
+          </button>
+        </div>
+      </div>
+
+      <!-- Plocha listu A4 -->
+      <div id="printPreviewBody" class="flex-1 overflow-y-auto p-3 sm:p-6">
+        <div id="printPreviewSheet" class="a4-paper-sheet landscape"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rikvan_sklad_v2';
+    const META_KEY = 'rikvan_sklad_meta_v2';
+    const API_KEY_STORAGE = 'rikvan_gemini_api_key';
+    const IDB_NAME = 'rikvan_sklad_fs_db';
+    const IDB_STORE = 'handles';
+    const apiKey = "";
+
+    const CATEGORY_ORDER = [
+      'Jekly',
+      'Nosníky HEA/HEB/I/IPE',
+      'Profily U / UPE',
+      'Profily L',
+      'Plochá ocel',
+      'Trubky',
+      'Kruhová ocel',
+      'Čtvercová ocel',
+      'Šestihranná ocel',
+      'Ostatní'
+    ];
+
+    const EN_PROFILES_KGM = {
+      'HEA 100': 16.7, 'HEA 120': 19.9, 'HEA 140': 24.7, 'HEA 160': 30.4,
+      'HEA 180': 35.5, 'HEA 200': 42.3, 'HEA 220': 50.5, 'HEA 240': 60.3,
+      'HEA 260': 68.2, 'HEA 280': 76.4, 'HEA 300': 88.3,
+      'HEB 100': 20.4, 'HEB 120': 26.7, 'HEB 140': 33.7, 'HEB 160': 42.6,
+      'HEB 180': 51.2, 'HEB 200': 61.3, 'HEB 220': 71.5, 'HEB 240': 83.2,
+      'HEB 260': 93.0, 'HEB 280': 103.0, 'HEB 300': 117.0,
+      'IPE 80': 6.0, 'IPE 100': 8.1, 'IPE 120': 10.4, 'IPE 140': 12.9,
+      'IPE 160': 15.8, 'IPE 180': 18.8, 'IPE 200': 22.4, 'IPE 220': 26.2,
+      'IPE 240': 30.7, 'IPE 270': 36.1, 'IPE 300': 42.2,
+      'I 80': 5.94, 'I 100': 8.34, 'I 120': 11.1, 'I 140': 14.3,
+      'I 160': 17.9, 'I 180': 21.9, 'I 200': 26.2, 'I 220': 31.1, 'I 240': 36.2,
+      'U 50': 5.59, 'U 65': 7.09, 'U 80': 8.64, 'U 100': 10.6,
+      'U 120': 13.4, 'U 140': 16.0, 'U 160': 18.8, 'U 180': 22.0,
+      'U 200': 25.3, 'U 220': 29.4, 'U 240': 33.2, 'U 260': 37.9, 'U 300': 46.2,
+      'UPE 80': 7.9, 'UPE 100': 9.82, 'UPE 120': 12.1, 'UPE 140': 14.5,
+      'UPE 160': 17.0, 'UPE 180': 19.7, 'UPE 200': 22.8, 'UPE 220': 26.6, 'UPE 240': 30.2,
+      'L 30×30×3': 1.36, 'L 40×40×4': 2.42, 'L 50×50×5': 3.77, 'L 60×60×6': 5.42,
+      'L 60×60×8': 7.09, 'L 70×70×7': 7.38, 'L 80×80×6': 7.34, 'L 80×80×8': 9.63,
+      'L 90×90×10': 13.4, 'L 100×65×10': 12.3, 'L 100×100×10': 15.0,
+      'L 110×110×10': 16.6, 'L 150×5': 5.77, 'L 200×100×15': 33.7,
+      'T 25': 1.29, 'T 30': 1.77, 'T 40': 2.96, 'T 50': 4.44
+    };
+
+    const DEFAULT_INVENTORY = [
+      // JEKLY (14)
+      { id: 'inv-1', category: 'Jekly', calcType: 'rhs_10210', name: 'Jekl bezešvý 120×120×8', dim1: 120, dim2: 120, dim3: 8, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 2048 }] },
+      { id: 'inv-2', category: 'Jekly', calcType: 'rhs_10210', name: 'Jekl bezešvý 200×150×10', dim1: 200, dim2: 150, dim3: 10, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 2500 }] },
+      { id: 'inv-3', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 100×100×8', dim1: 100, dim2: 100, dim3: 8, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-4', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 150×100×8', dim1: 150, dim2: 100, dim3: 8, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3000 }] },
+      { id: 'inv-5', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 45×45×1,5', dim1: 45, dim2: 45, dim3: 1.5, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 1700 }] },
+      { id: 'inv-6', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 30×30×3', dim1: 30, dim2: 30, dim3: 3, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-7', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 60×60×6', dim1: 60, dim2: 60, dim3: 6, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-8', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 60×60×3', dim1: 60, dim2: 60, dim3: 3, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-9', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 80×80×6', dim1: 80, dim2: 80, dim3: 6, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-10', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 80×80×4', dim1: 80, dim2: 80, dim3: 4, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-11', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 90×90×4', dim1: 90, dim2: 90, dim3: 4, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-12', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 100×50×4', dim1: 100, dim2: 50, dim3: 4, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-13', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 120×60×4', dim1: 120, dim2: 60, dim3: 4, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-14', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 200×120×8', dim1: 200, dim2: 120, dim3: 8, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 5000 }] },
+
+      // NOSNÍKY HEA / HEB / I / IPE (22)
+      { id: 'inv-15', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 100', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 100', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-16', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-17', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-18', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 160', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 160', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-19', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 180', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 180', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-20', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 200', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 200', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-21', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 240', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 240', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-22', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEB 100', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEB 100', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-23', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEB 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEB 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-24', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEB 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEB 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 12000 }] },
+      { id: 'inv-25', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEB 160', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEB 160', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-26', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEB 180', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEB 180', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-27', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEB 200', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEB 200', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-28', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEB 220', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEB 220', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-29', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'IPE 100', dim1: 0, dim2: 0, dim3: 0, enProfile: 'IPE 100', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 12000 }] },
+      { id: 'inv-30', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'IPE 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'IPE 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 5, lengthMm: 12000 }] },
+      { id: 'inv-31', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'IPE 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'IPE 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 12000 }] },
+      { id: 'inv-32', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'IPE 160', dim1: 0, dim2: 0, dim3: 0, enProfile: 'IPE 160', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 12000 }] },
+      { id: 'inv-33', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'IPE 180', dim1: 0, dim2: 0, dim3: 0, enProfile: 'IPE 180', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-34', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'IPE 200', dim1: 0, dim2: 0, dim3: 0, enProfile: 'IPE 200', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-35', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'I 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'I 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-36', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'I 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'I 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+
+      // PROFILY U / UPE (17)
+      { id: 'inv-37', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 50', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 50', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-38', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 65', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 65', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-39', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 80', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 80', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-40', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 100', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 100', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 12000 }] },
+      { id: 'inv-41', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 12000 }] },
+      { id: 'inv-42', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-43', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 160', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 160', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-44', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 180', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 180', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-45', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 200', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 200', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
+      { id: 'inv-46', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 220', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 220', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-47', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 240', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 240', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-48', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 80', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 80', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-49', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 100', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 100', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-50', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-51', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-52', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 160', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 160', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-53', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 200', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 200', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+
+      // PROFILY L (10)
+      { id: 'inv-54', category: 'Profily L', calcType: 'en_profile', name: 'L 50×50×5', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 50×50×5', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 26, lengthMm: 6000 }] },
+      { id: 'inv-55', category: 'Profily L', calcType: 'en_profile', name: 'L 60×60×6', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 60×60×6', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
+      { id: 'inv-56', category: 'Profily L', calcType: 'en_profile', name: 'L 60×60×8', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 60×60×8', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-57', category: 'Profily L', calcType: 'en_profile', name: 'L 80×80×6', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 80×80×6', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 20, lengthMm: 12000 }] },
+      { id: 'inv-58', category: 'Profily L', calcType: 'en_profile', name: 'L 80×60×6', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 80×60×6', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3000 }] },
+      { id: 'inv-59', category: 'Profily L', calcType: 'en_profile', name: 'L 90×90×10', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 90×90×10', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 4000 }] },
+      { id: 'inv-60', category: 'Profily L', calcType: 'en_profile', name: 'L 100×65×10', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 100×65×10', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 9300 }] },
+      { id: 'inv-61', category: 'Profily L', calcType: 'en_profile', name: 'L 110×110×10', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 110×110×10', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 7000 }, { pieces: 1, lengthMm: 5000 }] },
+      { id: 'inv-62', category: 'Profily L', calcType: 'en_profile', name: 'L 200×100×15', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 200×100×15', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 2000 }] },
+      { id: 'inv-63', category: 'Profily L', calcType: 'en_profile', name: 'L 150×5', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 150×5', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3800 }] },
+
+      // PLOCHÁ OCEL (18)
+      { id: 'inv-64', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 20×5', dim1: 20, dim2: 5, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-65', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 30×5', dim1: 30, dim2: 5, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 5, lengthMm: 6000 }] },
+      { id: 'inv-66', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 30×10', dim1: 30, dim2: 10, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-67', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 40×5', dim1: 40, dim2: 5, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-68', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 40×8', dim1: 40, dim2: 8, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-69', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 40×10', dim1: 40, dim2: 10, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-70', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 50×5', dim1: 50, dim2: 5, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-71', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 50×8', dim1: 50, dim2: 8, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-72', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 50×10', dim1: 50, dim2: 10, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-73', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 50×15', dim1: 50, dim2: 15, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-74', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 60×6', dim1: 60, dim2: 6, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-75', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 60×10', dim1: 60, dim2: 10, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-76', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 80×8', dim1: 80, dim2: 8, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-77', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 80×10', dim1: 80, dim2: 10, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-78', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 100×10', dim1: 100, dim2: 10, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-79', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 100×15', dim1: 100, dim2: 15, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-80', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 120×10', dim1: 120, dim2: 10, dim3: 0, enProfile: '', grade: 'Corten', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-81', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 60×8 (Nerez)', dim1: 60, dim2: 8, dim3: 0, enProfile: '', grade: '1.4301', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+
+      // TRUBKY (12)
+      { id: 'inv-82', category: 'Trubky', calcType: 'tube', name: 'Trubka 33,7×3,2', dim1: 33.7, dim2: 3.2, dim3: 0, enProfile: '', grade: 'P265GH', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-83', category: 'Trubky', calcType: 'tube', name: 'Trubka 42,4×3,2', dim1: 42.4, dim2: 3.2, dim3: 0, enProfile: '', grade: 'P265GH', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-84', category: 'Trubky', calcType: 'tube', name: 'Trubka 48,3×3,2', dim1: 48.3, dim2: 3.2, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 5, lengthMm: 6000 }] },
+      { id: 'inv-85', category: 'Trubky', calcType: 'tube', name: 'Trubka 60,3×3,6', dim1: 60.3, dim2: 3.6, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-86', category: 'Trubky', calcType: 'tube', name: 'Trubka 76,1×3,6', dim1: 76.1, dim2: 3.6, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-87', category: 'Trubky', calcType: 'tube', name: 'Trubka 88,9×4', dim1: 88.9, dim2: 4, dim3: 0, enProfile: '', grade: 'P235GH', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-88', category: 'Trubky', calcType: 'tube', name: 'Trubka 101,6×4', dim1: 101.6, dim2: 4, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-89', category: 'Trubky', calcType: 'tube', name: 'Trubka 114,3×4', dim1: 114.3, dim2: 4, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-90', category: 'Trubky', calcType: 'tube', name: 'Trubka 139,7×4,5', dim1: 139.7, dim2: 4.5, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-91', category: 'Trubky', calcType: 'tube', name: 'Trubka 168,3×5', dim1: 168.3, dim2: 5, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-92', category: 'Trubky', calcType: 'tube', name: 'Trubka 60,3×2 (Nerez)', dim1: 60.3, dim2: 2, dim3: 0, enProfile: '', grade: '1.4301', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-93', category: 'Trubky', calcType: 'tube', name: 'Trubka 88,9×3 (Nerez)', dim1: 88.9, dim2: 3, dim3: 0, enProfile: '', grade: '1.4571', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+
+      // KRUHOVÁ OCEL (10)
+      { id: 'inv-94', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 12', dim1: 12, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 6, lengthMm: 6000 }] },
+      { id: 'inv-95', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 16', dim1: 16, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 5, lengthMm: 6000 }] },
+      { id: 'inv-96', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 20', dim1: 20, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-97', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 25', dim1: 25, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-98', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 30', dim1: 30, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-99', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 40', dim1: 40, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-100', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 50', dim1: 50, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-101', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 60', dim1: 60, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
+      { id: 'inv-102', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 80', dim1: 80, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3000 }] },
+      { id: 'inv-103', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 20 (Nerez)', dim1: 20, dim2: 0, dim3: 0, enProfile: '', grade: '1.4301', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+
+      // ČTVERCOVÁ OCEL (5)
+      { id: 'inv-104', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 12×12', dim1: 12, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
+      { id: 'inv-105', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 16×16', dim1: 16, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-106', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 20×20', dim1: 20, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
+      { id: 'inv-107', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 25×25', dim1: 25, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+      { id: 'inv-108', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 30×30', dim1: 30, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
+
+      // ŠESTIHRANNÁ OCEL (3)
+      { id: 'inv-109', category: 'Šestihranná ocel', calcType: 'hex', name: 'Šestihran 17', dim1: 17, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 3000 }] },
+      { id: 'inv-110', category: 'Šestihranná ocel', calcType: 'hex', name: 'Šestihran 24', dim1: 24, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 3000 }] },
+      { id: 'inv-111', category: 'Šestihranná ocel', calcType: 'hex', name: 'Šestihran 30', dim1: 30, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3000 }] },
+
+      // OSTATNÍ (1)
+      { id: 'inv-112', category: 'Ostatní', calcType: 'fixed', name: 'Ocelová drť', dim1: 0, dim2: 0, dim3: 0, fixedWeightKg: 450, enProfile: '', grade: 'Abrazivo', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 0 }] }
+    ];
+
+    let stockData = [];
+    let stockMeta = { updatedAt: '25. 11. 2026 07:02', source: 'Výchozí inventura' };
+    let manualQueue = [];
+    let scanQueue = [];
+    let scannedResults = [];
+    let pcDirectoryHandle = null;
+
+    /* Pomocné formátovací funkce */
+    function fmtNum(val, dec = 2) {
+      const n = Number(val) || 0;
+      return n.toLocaleString('cs-CZ', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function fmtInt(val) {
+      const n = Math.round(Number(val) || 0);
+      return n.toLocaleString('cs-CZ');
+    }
+    function fmtDateCZ(iso) {
+      if (!iso) return '—';
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[3]}. ${m[2]}. ${m[1]}`;
+      return iso;
+    }
+    function fmtNowCZ() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}. ${mm}. ${yyyy} ${hh}:${min}`;
+    }
+    function todayISO() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    function fmtMB(bytes) {
+      return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
+    }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function normalizeSearch(str) {
+      return String(str ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[×*]/g, 'x')
+        .replace(/\s+/g, '');
+    }
+
+    /* Barevné skupiny jakostí */
+    function getGradeGroup(grade) {
+      const g = String(grade || '').trim().toLowerCase();
+      if (!g) return 'neutral';
+      if (g.includes('corten') || g.includes('j2w')) return 'orange';
+      if (g.includes('1.4') || g.includes('304') || g.includes('316') || g.includes('nerez')) return 'blue';
+      if (g.includes('p235gh') || g.includes('p265gh') || g.includes('16mo3') || /^p\d{3}gh/.test(g)) return 'yellow';
+      if (g.includes('355')) return 'green';
+      return 'neutral';
+    }
+    function getGradeBadgeClass(grade) {
+      return `grade-badge grade-${getGradeGroup(grade)}`;
+    }
+    function getGradePdfColors(grade) {
+      const grp = getGradeGroup(grade);
+      if (grp === 'green') return { fill: '#f0fdf4', text: '#166534' };
+      if (grp === 'blue') return { fill: '#eff6ff', text: '#1e40af' };
+      if (grp === 'orange') return { fill: '#fff7ed', text: '#9a3412' };
+      if (grp === 'yellow') return { fill: '#fefce8', text: '#854d0e' };
+      return { fill: '#f8fafc', text: '#334155' };
+    }
+
+    /* Výpočty hmotností a rozměrů */
+    function getDensityByGrade(grade) {
+      const g = String(grade || '').toLowerCase();
+      if (g.includes('1.4571') || g.includes('1.4404') || g.includes('316')) return 8.00;
+      if (g.includes('1.4') || g.includes('304') || g.includes('nerez')) return 7.90;
+      if (g.includes('al') || g.includes('hlinik') || g.includes('hliník')) return 2.70;
+      return 7.85;
+    }
+
+    function computeKgPerMeter(item) {
+      if (item.calcType === 'fixed') return 0;
+      if (item.calcType === 'en_profile') {
+        const key = String(item.enProfile || item.name || '').trim();
+        if (EN_PROFILES_KGM[key] != null) return EN_PROFILES_KGM[key];
+        const found = Object.keys(EN_PROFILES_KGM).find(k => normalizeSearch(k) === normalizeSearch(key));
+        return found ? EN_PROFILES_KGM[found] : 0;
+      }
+      const rho = getDensityByGrade(item.grade);
+      const d1 = Number(item.dim1) || 0;
+      const d2 = Number(item.dim2) || 0;
+      const d3 = Number(item.dim3) || 0;
+
+      if (item.calcType === 'flat') {
+        return (d1 * d2 * rho) / 1000;
+      }
+      if (item.calcType === 'round') {
+        return (Math.PI * d1 * d1 / 4 * rho) / 1000;
+      }
+      if (item.calcType === 'square') {
+        return (d1 * d1 * rho) / 1000;
+      }
+      if (item.calcType === 'hex') {
+        return ((Math.sqrt(3) / 2) * d1 * d1 * rho) / 1000;
+      }
+      if (item.calcType === 'tube') {
+        if (d1 <= 0 || d2 <= 0 || d2 >= d1 / 2) return 0;
+        return (Math.PI * (d1 - d2) * d2 * rho) / 1000;
+      }
+      if (item.calcType === 'rhs_10210') {
+        const h = d1, b = d2, t = d3;
+        if (h <= 0 || b <= 0 || t <= 0) return 0;
+        const ro = 1.5 * t;
+        const ri = 1.0 * t;
+        const area = 2 * t * (h + b - 2 * t) - (4 - Math.PI) * (ro * ro - ri * ri);
+        return Math.max(0, area * rho / 1000);
+      }
+      if (item.calcType === 'rhs_10219') {
+        const h = d1, b = d2, t = d3;
+        if (h <= 0 || b <= 0 || t <= 0) return 0;
+        const ro = t <= 6 ? 2.0 * t : 2.5 * t;
+        const ri = t <= 6 ? 1.0 * t : 1.5 * t;
+        const area = 2 * t * (h + b - 2 * t) - (4 - Math.PI) * (ro * ro - ri * ri);
+        return Math.max(0, area * rho / 1000);
+      }
+      return 0;
+    }
+
+    function computeItemStats(item) {
+      const list = Array.isArray(item.items) ? item.items : [];
+      let totalPieces = 0;
+      let totalMm = 0;
+      for (const row of list) {
+        const pcs = Number(row.pieces) || 0;
+        const len = Number(row.lengthMm) || 0;
+        totalPieces += pcs;
+        totalMm += pcs * len;
+      }
+      const totalMeters = totalMm / 1000;
+      const kgPerM = computeKgPerMeter(item);
+      const totalKg = item.calcType === 'fixed'
+        ? (Number(item.fixedWeightKg) || 0)
+        : totalMeters * kgPerM;
+      return { totalPieces, totalMm, totalMeters, kgPerM, totalKg };
+    }
+
+    function formatPiecesDetail(item) {
+      if (item.calcType === 'fixed') return 'Pevná hmotnost';
+      const list = Array.isArray(item.items) ? item.items : [];
+      if (!list.length) return '0 ks';
+      return list.map(r => `${fmtInt(r.pieces)}× ${fmtInt(r.lengthMm)} mm`).join(', ');
+    }
+
+    /* Ukládání a načítání dat */
+    function loadStockData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            stockData = parsed;
+          } else {
+            stockData = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
+          }
+        } else {
+          stockData = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
+        }
+      } catch (e) {
+        stockData = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
+      }
+      loadStockMeta();
+    }
+
+    function loadStockMeta() {
+      try {
+        const raw = localStorage.getItem(META_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.updatedAt) stockMeta = parsed;
+        }
+      } catch (e) {}
+      renderLastUpdateDisplay();
+    }
+
+    function renderLastUpdateDisplay() {
+      const label = stockMeta.source
+        ? `${stockMeta.updatedAt} (${stockMeta.source})`
+        : stockMeta.updatedAt;
+      const el1 = document.getElementById('lastUpdateText');
+      const el2 = document.getElementById('backupLastUpdateText');
+      const el3 = document.getElementById('syncCurrentMeta');
+      if (el1) el1.textContent = label;
+      if (el2) el2.textContent = label;
+      if (el3) el3.textContent = `${stockData.length} položek · ${label}`;
+    }
+
+    function saveStockData(sourceLabel = 'Úprava skladu') {
+      stockMeta = {
+        updatedAt: fmtNowCZ(),
+        source: sourceLabel
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stockData));
+        localStorage.setItem(META_KEY, JSON.stringify(stockMeta));
+      } catch (e) {}
+      renderLastUpdateDisplay();
+      populateFilterDropdowns();
+      renderStockTable();
+      renderBalanceView();
+    }
+
+    function restoreDefaultInventory() {
+      if (!confirm('Opravdu chcete obnovit výchozí inventuru k 25. 11. 2026?')) return;
+      stockData = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
+      stockMeta = { updatedAt: '25. 11. 2026 07:02', source: 'Výchozí inventura' };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stockData));
+      localStorage.setItem(META_KEY, JSON.stringify(stockMeta));
+      renderLastUpdateDisplay();
+      populateFilterDropdowns();
+      renderStockTable();
+      renderBalanceView();
+      alert('Výchozí inventura byla obnovena.');
+    }
+
+    /* Záložky */
+    function switchTab(tabName) {
+      const tabs = ['list', 'balance', 'calc', 'backup'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (btn) btn.classList.toggle('active', t === tabName);
+        if (view) view.classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'balance') renderBalanceView();
+    }
+
+    /* Dynamické naplnění filtrů */
+    function populateFilterDropdowns() {
+      const gradeSel = document.getElementById('filterGrade');
+      const dateSel = document.getElementById('filterPurchaseDate');
+      const balDateSel = document.getElementById('balanceDate');
+      if (!gradeSel || !dateSel) return;
+
+      const curGrade = gradeSel.value;
+      const curDate = dateSel.value;
+
+      const uniqueGrades = Array.from(new Set(stockData.map(i => i.grade).filter(Boolean))).sort();
+      gradeSel.innerHTML = `
+        <option value="ALL">Všechny jakosti</option>
+        <optgroup label="Barevné skupiny">
+          <option value="GRP_GREEN">Materiál 355 (zelená)</option>
+          <option value="GRP_BLUE">Nerez (modrá)</option>
+          <option value="GRP_ORANGE">Corten (oranžová)</option>
+          <option value="GRP_YELLOW">P235GH / P265GH / Mo3 (žlutá)</option>
+        </optgroup>
+        <optgroup label="Konkrétní jakost">
+          ${uniqueGrades.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('')}
+        </optgroup>
+      `;
+      if (Array.from(gradeSel.options).some(o => o.value === curGrade)) {
+        gradeSel.value = curGrade;
+      }
+
+      const uniqueDates = Array.from(new Set(stockData.map(i => i.purchaseDate).filter(Boolean))).sort().reverse();
+      dateSel.innerHTML = `
+        <option value="ALL">Všechna data</option>
+        ${uniqueDates.map(d => `<option value="${escapeHtml(d)}">${fmtDateCZ(d)}</option>`).join('')}
+      `;
+      if (Array.from(dateSel.options).some(o => o.value === curDate)) {
+        dateSel.value = curDate;
+      }
+
+      if (balDateSel && !balDateSel.value) {
+        balDateSel.value = uniqueDates[0] || todayISO();
+      }
+    }
+
+    function getFilteredStock() {
+      const q = normalizeSearch(document.getElementById('searchInput')?.value || '');
+      const cat = document.getElementById('filterCategory')?.value || 'ALL';
+      const grade = document.getElementById('filterGrade')?.value || 'ALL';
+      const pDate = document.getElementById('filterPurchaseDate')?.value || 'ALL';
+      const dFrom = document.getElementById('filterDateFrom')?.value || '';
+      const dTo = document.getElementById('filterDateTo')?.value || '';
+
+      return stockData.filter(item => {
+        if (cat !== 'ALL' && item.category !== cat) return false;
+        if (grade !== 'ALL') {
+          if (grade === 'GRP_GREEN' && getGradeGroup(item.grade) !== 'green') return false;
+          else if (grade === 'GRP_BLUE' && getGradeGroup(item.grade) !== 'blue') return false;
+          else if (grade === 'GRP_ORANGE' && getGradeGroup(item.grade) !== 'orange') return false;
+          else if (grade === 'GRP_YELLOW' && getGradeGroup(item.grade) !== 'yellow') return false;
+          else if (!grade.startsWith('GRP_') && item.grade !== grade) return false;
+        }
+        if (pDate !== 'ALL' && item.purchaseDate !== pDate) return false;
+        if (dFrom && item.purchaseDate && item.purchaseDate < dFrom) return false;
+        if (dTo && item.purchaseDate && item.purchaseDate > dTo) return false;
+        if (q) {
+          const hay = normalizeSearch(`${item.name} ${item.category} ${item.grade} ${item.enProfile}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterCategory').value = 'ALL';
+      document.getElementById('filterGrade').value = 'ALL';
+      document.getElementById('filterPurchaseDate').value = 'ALL';
+      document.getElementById('filterDateFrom').value = '';
+      document.getElementById('filterDateTo').value = '';
+      renderStockTable();
+    }
+
+    /* Vykreslení hlavní tabulky skladu */
+    function renderStockTable() {
+      const tbody = document.getElementById('stockTableBody');
+      if (!tbody) return;
+
+      const filtered = getFilteredStock();
+      const isFiltered =
+        (document.getElementById('searchInput')?.value || '') !== '' ||
+        (document.getElementById('filterCategory')?.value || 'ALL') !== 'ALL' ||
+        (document.getElementById('filterGrade')?.value || 'ALL') !== 'ALL' ||
+        (document.getElementById('filterPurchaseDate')?.value || 'ALL') !== 'ALL' ||
+        (document.getElementById('filterDateFrom')?.value || '') !== '' ||
+        (document.getElementById('filterDateTo')?.value || '') !== '';
+
+      const filterBar = document.getElementById('activeFilterBar');
+      if (filterBar) {
+        filterBar.classList.toggle('hidden', !isFiltered);
+        filterBar.classList.toggle('flex', isFiltered);
+        document.getElementById('filterSummaryText').textContent = `Zobrazeno položek: ${filtered.length} z ${stockData.length}`;
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-500">Žádné položky neodpovídají zvolenému filtru.</td></tr>`;
+        return;
+      }
+
+      let html = '';
+      let sumItems = 0;
+      let sumPieces = 0;
+      let sumMeters = 0;
+      let sumKg = 0;
+
+      const categoriesToShow = [...CATEGORY_ORDER];
+      filtered.forEach(it => {
+        if (!categoriesToShow.includes(it.category)) categoriesToShow.push(it.category);
+      });
+
+      categoriesToShow.forEach(cat => {
+        const rows = filtered.filter(i => i.category === cat);
+        if (!rows.length) return;
+
+        html += `<tr class="cat-row"><td colspan="8">${escapeHtml(cat)} (${rows.length})</td></tr>`;
+
+        rows.forEach(item => {
+          const st = computeItemStats(item);
+          sumItems += 1;
+          sumPieces += st.totalPieces;
+          sumMeters += st.totalMeters;
+          sumKg += st.totalKg;
+
+          const detailStr = formatPiecesDetail(item);
+          const pcsDisplay = item.calcType === 'fixed'
+            ? `<div class="font-semibold text-slate-900">1 bal.</div><div class="text-xs text-slate-500">Pevná hmotnost</div>`
+            : `<div class="font-semibold text-slate-900 tabular-nums">${fmtInt(st.totalPieces)} ks</div><div class="text-xs text-slate-500 tabular-nums">${escapeHtml(detailStr)}</div>`;
+
+          html += `
+            <tr class="hover:bg-slate-50/80">
+              <td>
+                <div class="font-semibold text-slate-900">${escapeHtml(item.name)}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(item.category)}</div>
+              </td>
+              <td><span class="${getGradeBadgeClass(item.grade)}">${escapeHtml(item.grade)}</span></td>
+              <td class="whitespace-nowrap tabular-nums">
+                <div class="text-slate-900">${fmtDateCZ(item.purchaseDate)}</div>
+                ${item.addedDate && item.addedDate !== item.purchaseDate ? `<div class="text-xs text-slate-400">Přid.: ${fmtDateCZ(item.addedDate)}</div>` : ''}
+              </td>
+              <td>${pcsDisplay}</td>
+              <td class="text-right tabular-nums whitespace-nowrap">${item.calcType === 'fixed' ? '—' : `${fmtNum(st.totalMeters, 2)} m`}</td>
+              <td class="text-right tabular-nums whitespace-nowrap">${item.calcType === 'fixed' ? '—' : fmtNum(st.kgPerM, 2)}</td>
+              <td class="text-right font-bold text-slate-950 tabular-nums whitespace-nowrap">${fmtNum(st.totalKg, 1)} kg</td>
+              <td class="text-right whitespace-nowrap no-print">
+                <div class="inline-flex items-center gap-1">
+                  ${item.calcType !== 'fixed' && st.totalPieces > 0 ? `<button type="button" onclick="openCutModal('${item.id}')" class="btn-std btn-sm">Řez</button>` : ''}
+                  <button type="button" onclick="openEditItemModal('${item.id}')" class="btn-std btn-sm">Upravit</button>
+                  <button type="button" onclick="deleteStockItem('${item.id}')" class="btn-std btn-sm" title="Smazat">✕</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+      });
+
+      html += `
+        <tr class="total-row">
+          <td colspan="3">CELKEM (${fmtInt(sumItems)} POLOŽEK)</td>
+          <td class="tabular-nums">${fmtInt(sumPieces)} ks</td>
+          <td class="text-right tabular-nums">${fmtNum(sumMeters, 2)} m</td>
+          <td class="text-right">—</td>
+          <td class="text-right tabular-nums">${fmtNum(sumKg, 1)} kg</td>
+          <td class="no-print"></td>
+        </tr>
+      `;
+
+      tbody.innerHTML = html;
+    }
+
+    function deleteStockItem(id) {
+      const item = stockData.find(i => i.id === id);
+      if (!item) return;
+      if (!confirm(`Odstranit ze skladu položku „${item.name}“?`)) return;
+      stockData = stockData.filter(i => i.id !== id);
+      saveStockData('Odstranění položky');
+    }
+
+    /* ZÁLOŽKA 2: BILANCE */
+    function getBalanceItems() {
+      const targetDate = document.getElementById('balanceDate')?.value || todayISO();
+      const mode = document.getElementById('balanceMode')?.value || 'LTE';
+      return stockData.filter(item => {
+        if (!item.purchaseDate) return true;
+        return mode === 'EQ' ? item.purchaseDate === targetDate : item.purchaseDate <= targetDate;
+      });
+    }
+
+    function renderBalanceView() {
+      const items = getBalanceItems();
+      let gItems = 0, gPcs = 0, gLen = 0, gKg = 0;
+
+      const byCat = {};
+      const byGrade = {};
+      const byDate = {};
+
+      items.forEach(item => {
+        const st = computeItemStats(item);
+        gItems += 1;
+        gPcs += st.totalPieces;
+        gLen += st.totalMeters;
+        gKg += st.totalKg;
+
+        if (!byCat[item.category]) byCat[item.category] = { items: 0, pcs: 0, len: 0, kg: 0 };
+        byCat[item.category].items += 1;
+        byCat[item.category].pcs += st.totalPieces;
+        byCat[item.category].len += st.totalMeters;
+        byCat[item.category].kg += st.totalKg;
+
+        const gr = item.grade || 'Neuvedeno';
+        if (!byGrade[gr]) byGrade[gr] = { items: 0, pcs: 0, len: 0, kg: 0 };
+        byGrade[gr].items += 1;
+        byGrade[gr].pcs += st.totalPieces;
+        byGrade[gr].len += st.totalMeters;
+        byGrade[gr].kg += st.totalKg;
+
+        const dt = item.purchaseDate || 'Neuvedeno';
+        if (!byDate[dt]) byDate[dt] = { items: 0, pcs: 0, len: 0, kg: 0 };
+        byDate[dt].items += 1;
+        byDate[dt].pcs += st.totalPieces;
+        byDate[dt].len += st.totalMeters;
+        byDate[dt].kg += st.totalKg;
+      });
+
+      const summaryEl = document.getElementById('balanceGrandSummary');
+      if (summaryEl) {
+        summaryEl.textContent = `${fmtInt(gItems)} položek · ${fmtInt(gPcs)} ks · ${fmtNum(gLen, 2)} m · ${fmtNum(gKg, 1)} kg (${fmtNum(gKg / 1000, 2)} t)`;
+      }
+
+      const catBody = document.getElementById('balanceByCategoryBody');
+      if (catBody) {
+        const cats = CATEGORY_ORDER.filter(c => byCat[c]).concat(Object.keys(byCat).filter(c => !CATEGORY_ORDER.includes(c)));
+        catBody.innerHTML = cats.map(c => `
+          <tr>
+            <td class="font-medium text-slate-900">${escapeHtml(c)}</td>
+            <td class="text-right tabular-nums">${fmtInt(byCat[c].items)}</td>
+            <td class="text-right tabular-nums">${fmtInt(byCat[c].pcs)} ks</td>
+            <td class="text-right tabular-nums">${fmtNum(byCat[c].len, 2)} m</td>
+            <td class="text-right font-bold tabular-nums">${fmtNum(byCat[c].kg, 1)} kg</td>
+          </tr>
+        `).join('') + `
+          <tr class="total-row">
+            <td>CELKEM</td>
+            <td class="text-right tabular-nums">${fmtInt(gItems)}</td>
+            <td class="text-right tabular-nums">${fmtInt(gPcs)} ks</td>
+            <td class="text-right tabular-nums">${fmtNum(gLen, 2)} m</td>
+            <td class="text-right tabular-nums">${fmtNum(gKg, 1)} kg</td>
+          </tr>
+        `;
+      }
+
+      const gradeBody = document.getElementById('balanceByGradeBody');
+      if (gradeBody) {
+        const grades = Object.keys(byGrade).sort((a, b) => byGrade[b].kg - byGrade[a].kg);
+        gradeBody.innerHTML = grades.map(g => `
+          <tr>
+            <td><span class="${getGradeBadgeClass(g)}">${escapeHtml(g)}</span></td>
+            <td class="text-right tabular-nums">${fmtInt(byGrade[g].items)}</td>
+            <td class="text-right tabular-nums">${fmtInt(byGrade[g].pcs)} ks</td>
+            <td class="text-right tabular-nums">${fmtNum(byGrade[g].len, 2)} m</td>
+            <td class="text-right font-bold tabular-nums">${fmtNum(byGrade[g].kg, 1)} kg</td>
+          </tr>
+        `).join('') + `
+          <tr class="total-row">
+            <td>CELKEM</td>
+            <td class="text-right tabular-nums">${fmtInt(gItems)}</td>
+            <td class="text-right tabular-nums">${fmtInt(gPcs)} ks</td>
+            <td class="text-right tabular-nums">${fmtNum(gLen, 2)} m</td>
+            <td class="text-right tabular-nums">${fmtNum(gKg, 1)} kg</td>
+          </tr>
+        `;
+      }
+
+      const dateBody = document.getElementById('balanceByDateBody');
+      if (dateBody) {
+        const dates = Object.keys(byDate).sort().reverse();
+        dateBody.innerHTML = dates.map(d => `
+          <tr>
+            <td class="font-medium text-slate-900 tabular-nums">${fmtDateCZ(d)}</td>
+            <td class="text-right tabular-nums">${fmtInt(byDate[d].items)}</td>
+            <td class="text-right tabular-nums">${fmtInt(byDate[d].pcs)} ks</td>
+            <td class="text-right tabular-nums">${fmtNum(byDate[d].len, 2)} m</td>
+            <td class="text-right font-bold tabular-nums">${fmtNum(byDate[d].kg, 1)} kg</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    /* ZÁLOŽKA 3: KALKULAČKA KG */
+    function updateCalcInputs() {
+      const type = document.getElementById('calcType').value;
+      const box = document.getElementById('calcDimContainer');
+
+      if (type === 'en_profile') {
+        box.className = 'grid grid-cols-1 gap-3.5 mb-3.5';
+        const opts = Object.keys(EN_PROFILES_KGM).map(k => `<option value="${k}">${k} (${fmtNum(EN_PROFILES_KGM[k], 2)} kg/m)</option>`).join('');
+        box.innerHTML = `
+          <div>
+            <label for="calcEnProfile" class="block text-xs font-medium text-slate-600 mb-1">Normový profil EN</label>
+            <select id="calcEnProfile" onchange="recalcWeight()" class="inp-std">${opts}</select>
+          </div>
+        `;
+      } else if (type === 'flat') {
+        box.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5';
+        box.innerHTML = `
+          <div>
+            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Šířka b (mm)</label>
+            <input id="calcD1" type="number" min="0.1" step="0.1" value="50" oninput="recalcWeight()" class="inp-std" />
+          </div>
+          <div>
+            <label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Tloušťka t (mm)</label>
+            <input id="calcD2" type="number" min="0.1" step="0.1" value="10" oninput="recalcWeight()" class="inp-std" />
+          </div>
+        `;
+      } else if (type === 'tube') {
+        box.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5';
+        box.innerHTML = `
+          <div>
+            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Vnější průměr D (mm)</label>
+            <input id="calcD1" type="number" min="1" step="0.1" value="60.3" oninput="recalcWeight()" class="inp-std" />
+          </div>
+          <div>
+            <label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Tloušťka stěny t (mm)</label>
+            <input id="calcD2" type="number" min="0.1" step="0.1" value="3.6" oninput="recalcWeight()" class="inp-std" />
+          </div>
+        `;
+      } else if (type === 'rhs_10210' || type === 'rhs_10219') {
+        box.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-3.5';
+        box.innerHTML = `
+          <div>
+            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Výška h (mm)</label>
+            <input id="calcD1" type="number" min="1" step="0.1" value="80" oninput="recalcWeight()" class="inp-std" />
+          </div>
+          <div>
+            <label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Šířka b (mm)</label>
+            <input id="calcD2" type="number" min="1" step="0.1" value="80" oninput="recalcWeight()" class="inp-std" />
+          </div>
+          <div>
+            <label for="calcD3" class="block text-xs font-medium text-slate-600 mb-1">Stěna t (mm)</label>
+            <input id="calcD3" type="number" min="0.5" step="0.1" value="4" oninput="recalcWeight()" class="inp-std" />
+          </div>
+        `;
+      } else {
+        box.className = 'grid grid-cols-1 gap-3.5 mb-3.5';
+        const lbl = type === 'round' ? 'Průměr d (mm)' : type === 'square' ? 'Strana a (mm)' : 'Rozměr klíče s (mm)';
+        box.innerHTML = `
+          <div>
+            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">${lbl}</label>
+            <input id="calcD1" type="number" min="1" step="0.1" value="30" oninput="recalcWeight()" class="inp-std" />
+          </div>
+        `;
+      }
+      recalcWeight();
+    }
+
+    function recalcWeight() {
+      const type = document.getElementById('calcType').value;
+      const matVal = document.getElementById('calcMaterial').value;
+      const [, grade] = matVal.split('|');
+      const d1 = Number(document.getElementById('calcD1')?.value) || 0;
+      const d2 = Number(document.getElementById('calcD2')?.value) || 0;
+      const d3 = Number(document.getElementById('calcD3')?.value) || 0;
+      const enProfile = document.getElementById('calcEnProfile')?.value || '';
+      const pcs = Math.max(1, Number(document.getElementById('calcPieces').value) || 1);
+      const lenMm = Math.max(0, Number(document.getElementById('calcLengthMm').value) || 0);
+
+      const kgM = computeKgPerMeter({ calcType: type, grade, dim1: d1, dim2: d2, dim3: d3, enProfile });
+      const lenM = (pcs * lenMm) / 1000;
+      const kgPc = (lenMm / 1000) * kgM;
+      const kgTot = lenM * kgM;
+
+      document.getElementById('calcResKgM').textContent = `${fmtNum(kgM, 2)} kg/m`;
+      document.getElementById('calcResLenM').textContent = `${fmtNum(lenM, 2)} m`;
+      document.getElementById('calcResKgPc').textContent = `${fmtNum(kgPc, 1)} kg`;
+      document.getElementById('calcResKgTot').textContent = `${fmtNum(kgTot, 1)} kg`;
+    }
+
+    function transferCalcToReceipt() {
+      const type = document.getElementById('calcType').value;
+      const [, grade] = document.getElementById('calcMaterial').value.split('|');
+      const d1 = Number(document.getElementById('calcD1')?.value) || 0;
+      const d2 = Number(document.getElementById('calcD2')?.value) || 0;
+      const d3 = Number(document.getElementById('calcD3')?.value) || 0;
+      const enProfile = document.getElementById('calcEnProfile')?.value || '';
+      const pcs = Math.max(1, Number(document.getElementById('calcPieces').value) || 1);
+      const lenMm = Math.max(1, Number(document.getElementById('calcLengthMm').value) || 6000);
+
+      let cat = 'Ostatní';
+      let name = '';
+      if (type === 'flat') { cat = 'Plochá ocel'; name = `Plochá ocel ${d1}×${d2}`; }
+      else if (type === 'round') { cat = 'Kruhová ocel'; name = `Kruhová ocel Ø ${d1}`; }
+      else if (type === 'square') { cat = 'Čtvercová ocel'; name = `Čtvercová ocel ${d1}×${d1}`; }
+      else if (type === 'hex') { cat = 'Šestihranná ocel'; name = `Šestihran ${d1}`; }
+      else if (type === 'tube') { cat = 'Trubky'; name = `Trubka ${d1}×${d2}`; }
+      else if (type === 'rhs_10210') { cat = 'Jekly'; name = `Jekl bezešvý ${d1}×${d2}×${d3}`; }
+      else if (type === 'rhs_10219') { cat = 'Jekly'; name = `Jekl svařovaný ${d1}×${d2}×${d3}`; }
+      else if (type === 'en_profile') {
+        name = enProfile;
+        if (enProfile.startsWith('U')) cat = 'Profily U / UPE';
+        else if (enProfile.startsWith('L')) cat = 'Profily L';
+        else if (enProfile.startsWith('T')) cat = 'Profily U / UPE';
+        else cat = 'Nosníky HEA/HEB/I/IPE';
+      }
+
+      openManualModal();
+      document.getElementById('manCategory').value = cat;
+      document.getElementById('manCalcType').value = type;
+      document.getElementById('manGrade').value = grade;
+      updateManualGradePreview();
+      updateManualDimFields();
+      document.getElementById('manName').value = name;
+      if (document.getElementById('manDim1')) document.getElementById('manDim1').value = d1;
+      if (document.getElementById('manDim2')) document.getElementById('manDim2').value = d2;
+      if (document.getElementById('manDim3')) document.getElementById('manDim3').value = d3;
+      if (document.getElementById('manEnProfile')) document.getElementById('manEnProfile').value = enProfile;
+      renderManualPieceRows([{ pieces: pcs, lengthMm: lenMm }]);
+      recalcManualHeaderSummary();
+    }
+
+    /* MODAL 1: RUČNÍ PŘÍJEM (HROMADNÝ OD SHORA DOLŮ) */
+    function openManualModal() {
+      document.getElementById('editItemId').value = '';
+      document.getElementById('manualModalTitle').textContent = 'Ruční příjem materiálu';
+      document.getElementById('manualBatchMetaRow').classList.remove('hidden');
+      document.getElementById('manualBatchListSection').classList.remove('hidden');
+      document.getElementById('btnQueueManualItem').classList.remove('hidden');
+
+      const today = todayISO();
+      document.getElementById('manPurchaseDate').value = today;
+      document.getElementById('manAddedDate').value = today;
+
+      manualQueue = [];
+      resetManualHeaderFields('Jekly');
+      renderManualQueueTable();
+      document.getElementById('manualModal').classList.remove('hidden');
+    }
+
+    function openEditItemModal(id) {
+      const item = stockData.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('manualModalTitle').textContent = 'Upravit skladovou položku';
+      document.getElementById('manualBatchMetaRow').classList.remove('hidden');
+      document.getElementById('manualBatchListSection').classList.add('hidden');
+      document.getElementById('btnQueueManualItem').classList.add('hidden');
+
+      document.getElementById('manPurchaseDate').value = item.purchaseDate || todayISO();
+      document.getElementById('manAddedDate').value = item.addedDate || todayISO();
+      document.getElementById('manCategory').value = item.category;
+      document.getElementById('manCalcType').value = item.calcType;
+      document.getElementById('manGrade').value = item.grade;
+      updateManualGradePreview();
+      updateManualDimFields();
+      document.getElementById('manName').value = item.name;
+      if (document.getElementById('manDim1')) document.getElementById('manDim1').value = item.dim1 || '';
+      if (document.getElementById('manDim2')) document.getElementById('manDim2').value = item.dim2 || '';
+      if (document.getElementById('manDim3')) document.getElementById('manDim3').value = item.dim3 || '';
+      if (document.getElementById('manFixedKg')) document.getElementById('manFixedKg').value = item.fixedWeightKg || '';
+      if (document.getElementById('manEnProfile')) document.getElementById('manEnProfile').value = item.enProfile || item.name;
+
+      renderManualPieceRows(item.items && item.items.length ? item.items : [{ pieces: 1, lengthMm: 6000 }]);
+      recalcManualHeaderSummary();
+      document.getElementById('manualModal').classList.remove('hidden');
+    }
+
+    function closeManualModal() {
+      document.getElementById('manualModal').classList.add('hidden');
+    }
+
+    function updateManualGradePreview() {
+      const g = document.getElementById('manGrade').value.trim() || 'S235JR';
+      const badge = document.getElementById('manGradePreview');
+      badge.textContent = g;
+      badge.className = getGradeBadgeClass(g);
+    }
+
+    function getHeaderManualItemData() {
+      const category = document.getElementById('manCategory').value;
+      const calcType = document.getElementById('manCalcType').value;
+      const grade = document.getElementById('manGrade').value.trim() || 'S235JR';
+      const dim1 = Number(document.getElementById('manDim1')?.value) || 0;
+      const dim2 = Number(document.getElementById('manDim2')?.value) || 0;
+      const dim3 = Number(document.getElementById('manDim3')?.value) || 0;
+      const fixedWeightKg = Number(document.getElementById('manFixedKg')?.value) || 0;
+      const enProfile = document.getElementById('manEnProfile')?.value || '';
+      let name = document.getElementById('manName').value.trim();
+
+      if (!name) {
+        if (calcType === 'en_profile' && enProfile) name = enProfile;
+        else if (calcType === 'rhs_10219' && dim1 && dim2 && dim3) name = `Jekl svařovaný ${dim1}×${dim2}×${dim3}`;
+        else if (calcType === 'rhs_10210' && dim1 && dim2 && dim3) name = `Jekl bezešvý ${dim1}×${dim2}×${dim3}`;
+        else if (calcType === 'flat' && dim1 && dim2) name = `Plochá ocel ${dim1}×${dim2}`;
+        else if (calcType === 'tube' && dim1 && dim2) name = `Trubka ${dim1}×${dim2}`;
+        else if (calcType === 'round' && dim1) name = `Kruhová ocel Ø ${dim1}`;
+        else if (calcType === 'square' && dim1) name = `Čtvercová ocel ${dim1}×${dim1}`;
+        else if (calcType === 'hex' && dim1) name = `Šestihran ${dim1}`;
+      }
+
+      const items = [];
+      document.querySelectorAll('#manPieceRows .piece-row').forEach(row => {
+        const pcs = Number(row.querySelector('.inp-pcs').value) || 0;
+        const len = Number(row.querySelector('.inp-len').value) || 0;
+        if (pcs > 0 && (len > 0 || calcType === 'fixed')) {
+          items.push({ pieces: pcs, lengthMm: len });
+        }
+      });
+
+      return { category, calcType, name, dim1, dim2, dim3, fixedWeightKg, enProfile, grade, items };
+    }
+
+    function isHeaderItemReadyToAutoQueue(data) {
+      if (!data.name || !data.items.length) return false;
+      if (data.calcType === 'fixed') return data.fixedWeightKg > 0;
+      return data.items.some(r => r.pieces > 0 && r.lengthMm > 0);
+    }
+
+    function handleManualCategoryChange() {
+      const editId = document.getElementById('editItemId').value;
+      const newCat = document.getElementById('manCategory').value;
+
+      if (!editId) {
+        const current = getHeaderManualItemData();
+        if (isHeaderItemReadyToAutoQueue(current)) {
+          manualQueue.push(current);
+          renderManualQueueTable();
+        }
+      }
+      resetManualHeaderFields(newCat);
+    }
+
+    function resetManualHeaderFields(cat) {
+      const calcSel = document.getElementById('manCalcType');
+      if (cat === 'Jekly') calcSel.value = 'rhs_10219';
+      else if (cat === 'Nosníky HEA/HEB/I/IPE' || cat === 'Profily U / UPE' || cat === 'Profily L') calcSel.value = 'en_profile';
+      else if (cat === 'Plochá ocel') calcSel.value = 'flat';
+      else if (cat === 'Trubky') calcSel.value = 'tube';
+      else if (cat === 'Kruhová ocel') calcSel.value = 'round';
+      else if (cat === 'Čtvercová ocel') calcSel.value = 'square';
+      else if (cat === 'Šestihranná ocel') calcSel.value = 'hex';
+      else calcSel.value = 'fixed';
+
+      document.getElementById('manName').value = '';
+      updateManualDimFields(cat);
+      renderManualPieceRows([{ pieces: 1, lengthMm: 6000 }]);
+      recalcManualHeaderSummary();
+    }
+
+    function updateManualDimFields(catHint) {
+      const type = document.getElementById('manCalcType').value;
+      const cat = catHint || document.getElementById('manCategory').value;
+      const box = document.getElementById('manDimFields');
+
+      if (type === 'en_profile') {
+        box.className = 'grid grid-cols-1 gap-2';
+        let keys = Object.keys(EN_PROFILES_KGM);
+        if (cat === 'Profily U / UPE') keys = keys.filter(k => k.startsWith('U') || k.startsWith('T'));
+        else if (cat === 'Profily L') keys = keys.filter(k => k.startsWith('L'));
+        else if (cat === 'Nosníky HEA/HEB/I/IPE') keys = keys.filter(k => k.startsWith('H') || k.startsWith('I'));
+
+        const opts = keys.map(k => `<option value="${k}">${k} (${fmtNum(EN_PROFILES_KGM[k], 2)} kg/m)</option>`).join('');
+        box.innerHTML = `
+          <div>
+            <label for="manEnProfile" class="block text-xs font-medium text-slate-600 mb-1">Normový profil EN</label>
+            <select id="manEnProfile" onchange="handleManualEnProfileChange()" class="inp-std">${opts}</select>
+          </div>
+        `;
+        if (!document.getElementById('manName').value && keys.length) {
+          document.getElementById('manName').value = keys[0];
+        }
+      } else if (type === 'fixed') {
+        box.className = 'grid grid-cols-1 gap-2';
+        box.innerHTML = `
+          <div>
+            <label for="manFixedKg" class="block text-xs font-medium text-slate-600 mb-1">Pevná hmotnost (kg)</label>
+            <input id="manFixedKg" type="number" min="0.1" step="0.1" value="100" oninput="recalcManualHeaderSummary()" class="inp-std" />
+          </div>
+        `;
+      } else if (type === 'flat' || type === 'tube') {
+        box.className = 'grid grid-cols-2 gap-2';
+        const l1 = type === 'flat' ? 'Šířka b (mm)' : 'Průměr D (mm)';
+        const l2 = type === 'flat' ? 'Tloušťka t (mm)' : 'Stěna t (mm)';
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">${l1}</label>
+            <input id="manDim1" type="number" min="0.1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">${l2}</label>
+            <input id="manDim2" type="number" min="0.1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
+          </div>
+        `;
+      } else if (type === 'rhs_10210' || type === 'rhs_10219') {
+        box.className = 'grid grid-cols-3 gap-2';
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Výška h</label>
+            <input id="manDim1" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Šířka b</label>
+            <input id="manDim2" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Stěna t</label>
+            <input id="manDim3" type="number" min="0.5" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
+          </div>
+        `;
+      } else {
+        box.className = 'grid grid-cols-1 gap-2';
+        const l1 = type === 'round' ? 'Průměr d (mm)' : type === 'square' ? 'Strana a (mm)' : 'Rozměr klíče s (mm)';
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">${l1}</label>
+            <input id="manDim1" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
+          </div>
+        `;
+      }
+      recalcManualHeaderSummary();
+    }
+
+    function handleManualEnProfileChange() {
+      const editId = document.getElementById('editItemId').value;
+      const newEn = document.getElementById('manEnProfile')?.value || '';
+      const oldName = document.getElementById('manName').value.trim();
+
+      if (!editId && oldName && oldName !== newEn) {
+        const current = getHeaderManualItemData();
+        if (isHeaderItemReadyToAutoQueue(current)) {
+          manualQueue.push(current);
+          renderManualQueueTable();
+          renderManualPieceRows([{ pieces: 1, lengthMm: 6000 }]);
+        }
+      }
+      document.getElementById('manName').value = newEn;
+      recalcManualHeaderSummary();
+    }
+
+    function syncManualAutoName() {
+      const type = document.getElementById('manCalcType').value;
+      const d1 = document.getElementById('manDim1')?.value || '';
+      const d2 = document.getElementById('manDim2')?.value || '';
+      const d3 = document.getElementById('manDim3')?.value || '';
+      const nameInp = document.getElementById('manName');
+      if (!nameInp) return;
+
+      if (type === 'rhs_10219' && d1 && d2 && d3) nameInp.value = `Jekl svařovaný ${d1}×${d2}×${d3}`;
+      else if (type === 'rhs_10210' && d1 && d2 && d3) nameInp.value = `Jekl bezešvý ${d1}×${d2}×${d3}`;
+      else if (type === 'flat' && d1 && d2) nameInp.value = `Plochá ocel ${d1}×${d2}`;
+      else if (type === 'tube' && d1 && d2) nameInp.value = `Trubka ${d1}×${d2}`;
+      else if (type === 'round' && d1) nameInp.value = `Kruhová ocel Ø ${d1}`;
+      else if (type === 'square' && d1) nameInp.value = `Čtvercová ocel ${d1}×${d1}`;
+      else if (type === 'hex' && d1) nameInp.value = `Šestihran ${d1}`;
+    }
+
+    function renderManualPieceRows(rows) {
+      const box = document.getElementById('manPieceRows');
+      box.innerHTML = rows.map((r, idx) => `
+        <div class="piece-row flex items-center gap-1.5 w-full">
+          <input type="number" min="1" step="1" value="${r.pieces}" oninput="recalcManualHeaderSummary()" class="inp-std inp-pcs w-20 sm:w-24 shrink-0" aria-label="Počet kusů" />
+          <span class="text-xs text-slate-500 shrink-0">ks &times;</span>
+          <input type="number" min="1" step="1" value="${r.lengthMm}" oninput="recalcManualHeaderSummary()" class="inp-std inp-len flex-1 min-w-0" aria-label="Délka v mm" />
+          <span class="text-xs text-slate-500 shrink-0">mm</span>
+          ${rows.length > 1 ? `<button type="button" onclick="removeManualPieceRow(${idx})" class="btn-std btn-sm shrink-0">✕</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function addManualPieceRow() {
+      const cur = [];
+      document.querySelectorAll('#manPieceRows .piece-row').forEach(row => {
+        cur.push({
+          pieces: Number(row.querySelector('.inp-pcs').value) || 1,
+          lengthMm: Number(row.querySelector('.inp-len').value) || 6000
+        });
+      });
+      cur.push({ pieces: 1, lengthMm: 6000 });
+      renderManualPieceRows(cur);
+      recalcManualHeaderSummary();
+    }
+
+    function removeManualPieceRow(idx) {
+      const cur = [];
+      document.querySelectorAll('#manPieceRows .piece-row').forEach(row => {
+        cur.push({
+          pieces: Number(row.querySelector('.inp-pcs').value) || 1,
+          lengthMm: Number(row.querySelector('.inp-len').value) || 6000
+        });
+      });
+      cur.splice(idx, 1);
+      renderManualPieceRows(cur.length ? cur : [{ pieces: 1, lengthMm: 6000 }]);
+      recalcManualHeaderSummary();
+    }
+
+    function recalcManualHeaderSummary() {
+      const data = getHeaderManualItemData();
+      const st = computeItemStats(data);
+      const sumEl = document.getElementById('manCurrentCalcSummary');
+      if (sumEl) {
+        sumEl.innerHTML = `kg/m: <strong>${fmtNum(st.kgPerM, 2)} kg/m</strong> · Kusů: <strong>${fmtInt(st.totalPieces)} ks</strong> · Délka: <strong>${fmtNum(st.totalMeters, 2)} m</strong> · Hmotnost: <strong>${fmtNum(st.totalKg, 1)} kg</strong>`;
+      }
+      updateManualModalTotalFooter();
+    }
+
+    function queueCurrentManualItem(showAlertIfEmpty = false) {
+      const data = getHeaderManualItemData();
+      if (!data.name) {
+        if (showAlertIfEmpty) alert('Vyplňte prosím název profilu a rozměr.');
+        return false;
+      }
+      if (!data.items.length) {
+        if (showAlertIfEmpty) alert('Zadejte prosím alespoň jeden kus a délku v mm.');
+        return false;
+      }
+      manualQueue.push(data);
+      renderManualQueueTable();
+      document.getElementById('manName').value = '';
+      if (document.getElementById('manDim1')) document.getElementById('manDim1').value = '';
+      if (document.getElementById('manDim2')) document.getElementById('manDim2').value = '';
+      if (document.getElementById('manDim3')) document.getElementById('manDim3').value = '';
+      renderManualPieceRows([{ pieces: 1, lengthMm: 6000 }]);
+      recalcManualHeaderSummary();
+      return true;
+    }
+
+    function renderManualQueueTable() {
+      const tbody = document.getElementById('manualQueueTableBody');
+      const countEl = document.getElementById('manualQueueCount');
+      if (countEl) countEl.textContent = manualQueue.length;
+      if (!tbody) return;
+
+      if (!manualQueue.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-xs text-slate-500">Seznam je prázdný. Vyplňte položku výše — přidá se automaticky při změně profilu nebo tlačítkem.</td></tr>`;
+        updateManualModalTotalFooter();
+        return;
+      }
+
+      tbody.innerHTML = manualQueue.map((item, idx) => {
+        const st = computeItemStats(item);
+        const firstRow = item.items[0] || { pieces: 1, lengthMm: 6000 };
+        return `
+          <tr>
+            <td class="font-semibold text-slate-500">${idx + 1}.</td>
+            <td>
+              <div class="font-semibold text-slate-900">${escapeHtml(item.name)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(item.category)}</div>
+            </td>
+            <td><span class="${getGradeBadgeClass(item.grade)}">${escapeHtml(item.grade)}</span></td>
+            <td>
+              <div class="flex items-center gap-1">
+                <input type="number" min="1" value="${firstRow.pieces}" onchange="updateQueuedItemRow(${idx}, 'pieces', this.value)" class="inp-std !h-8 !w-16 !px-2 text-xs" />
+                <span class="text-xs text-slate-500">&times;</span>
+                <input type="number" min="1" value="${firstRow.lengthMm}" onchange="updateQueuedItemRow(${idx}, 'lengthMm', this.value)" class="inp-std !h-8 !w-24 !px-2 text-xs" />
+                <span class="text-xs text-slate-500">mm</span>
+              </div>
+              ${item.items.length > 1 ? `<div class="text-[11px] text-slate-500 mt-0.5">+ ${item.items.length - 1} další délky</div>` : ''}
+            </td>
+            <td class="text-right font-bold tabular-nums whitespace-nowrap">${fmtNum(st.totalKg, 1)} kg</td>
+            <td class="text-right whitespace-nowrap">
+              <div class="inline-flex gap-1">
+                <button type="button" onclick="editQueuedItem(${idx})" class="btn-std btn-sm" title="Vrátit do záhlaví">✎</button>
+                <button type="button" onclick="removeQueuedItem(${idx})" class="btn-std btn-sm" title="Odebrat">✕</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      updateManualModalTotalFooter();
+    }
+
+    function updateQueuedItemRow(idx, field, val) {
+      if (!manualQueue[idx] || !manualQueue[idx].items[0]) return;
+      manualQueue[idx].items[0][field] = Math.max(1, Number(val) || 1);
+      renderManualQueueTable();
+    }
+
+    function editQueuedItem(idx) {
+      const item = manualQueue[idx];
+      if (!item) return;
+      manualQueue.splice(idx, 1);
+      renderManualQueueTable();
+
+      document.getElementById('manCategory').value = item.category;
+      document.getElementById('manCalcType').value = item.calcType;
+      document.getElementById('manGrade').value = item.grade;
+      updateManualGradePreview();
+      updateManualDimFields(item.category);
+      document.getElementById('manName').value = item.name;
+      if (document.getElementById('manDim1')) document.getElementById('manDim1').value = item.dim1 || '';
+      if (document.getElementById('manDim2')) document.getElementById('manDim2').value = item.dim2 || '';
+      if (document.getElementById('manDim3')) document.getElementById('manDim3').value = item.dim3 || '';
+      if (document.getElementById('manEnProfile')) document.getElementById('manEnProfile').value = item.enProfile || item.name;
+      renderManualPieceRows(item.items);
+      recalcManualHeaderSummary();
+    }
+
+    function removeQueuedItem(idx) {
+      manualQueue.splice(idx, 1);
+      renderManualQueueTable();
+    }
+
+    function clearManualQueue() {
+      manualQueue = [];
+      renderManualQueueTable();
+    }
+
+    function updateManualModalTotalFooter() {
+      const footer = document.getElementById('manualModalTotalFooter');
+      if (!footer) return;
+      const editId = document.getElementById('editItemId').value;
+      const headerItem = getHeaderManualItemData();
+
+      if (editId) {
+        const st = computeItemStats(headerItem);
+        footer.textContent = `Upravovaná položka: ${fmtInt(st.totalPieces)} ks · ${fmtNum(st.totalKg, 1)} kg`;
+        return;
+      }
+
+      const all = [...manualQueue];
+      if (isHeaderItemReadyToAutoQueue(headerItem)) all.push(headerItem);
+      let totKg = 0;
+      all.forEach(i => { totKg += computeItemStats(i).totalKg; });
+      footer.textContent = `Celkem k naskladnění: ${all.length} položek · ${fmtNum(totKg, 1)} kg`;
+    }
+
+    function saveManualReceipt() {
+      const editId = document.getElementById('editItemId').value;
+      const pDate = document.getElementById('manPurchaseDate').value || todayISO();
+      const aDate = document.getElementById('manAddedDate').value || todayISO();
+      const headerData = getHeaderManualItemData();
+
+      if (editId) {
+        if (!headerData.name || !headerData.items.length) {
+          alert('Vyplňte název profilu a alespoň jednu délku.');
+          return;
+        }
+        const idx = stockData.findIndex(i => i.id === editId);
+        if (idx !== -1) {
+          stockData[idx] = {
+            ...stockData[idx],
+            ...headerData,
+            purchaseDate: pDate,
+            addedDate: aDate
+          };
+          saveStockData('Úprava položky');
+        }
+        closeManualModal();
+        return;
+      }
+
+      const toAdd = [...manualQueue];
+      if (isHeaderItemReadyToAutoQueue(headerData)) {
+        toAdd.push(headerData);
+      }
+
+      if (!toAdd.length) {
+        alert('Zadejte alespoň jednu položku materiálu.');
+        return;
+      }
+
+      toAdd.forEach((item, i) => {
+        stockData.push({
+          id: `item-${Date.now()}-${i}`,
+          ...item,
+          purchaseDate: pDate,
+          addedDate: aDate
+        });
+      });
+
+      saveStockData(`Ruční příjem (${toAdd.length} pol.)`);
+      closeManualModal();
+    }
+
+    /* MODAL 3: DÍLENSKÝ ŘEZ PILOU */
+    function openCutModal(id) {
+      const item = stockData.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('cutItemId').value = item.id;
+      document.getElementById('cutItemInfo').textContent = `${item.name} (${item.grade})`;
+
+      const sel = document.getElementById('cutSourceLength');
+      sel.innerHTML = item.items.map((r, idx) =>
+        `<option value="${idx}">${fmtInt(r.pieces)} ks × ${fmtInt(r.lengthMm)} mm</option>`
+      ).join('');
+
+      document.getElementById('cutPiecesCount').value = 1;
+      document.getElementById('cutTargetLength').value = Math.min(1000, item.items[0]?.lengthMm || 1000);
+      document.getElementById('cutKerfMm').value = 2;
+      updateCutPreview();
+      document.getElementById('cutModal').classList.remove('hidden');
+    }
+
+    function closeCutModal() {
+      document.getElementById('cutModal').classList.add('hidden');
+    }
+
+    function updateCutPreview() {
+      const id = document.getElementById('cutItemId').value;
+      const item = stockData.find(i => i.id === id);
+      if (!item) return;
+
+      const idx = Number(document.getElementById('cutSourceLength').value) || 0;
+      const row = item.items[idx];
+      if (!row) return;
+
+      const cutPcs = Math.max(1, Number(document.getElementById('cutPiecesCount').value) || 1);
+      const cutLen = Math.max(1, Number(document.getElementById('cutTargetLength').value) || 1);
+      const kerf = Math.max(0, Number(document.getElementById('cutKerfMm').value) || 0);
+
+      const preview = document.getElementById('cutPreviewText');
+      if (cutPcs > row.pieces) {
+        preview.textContent = `Pozor: Na skladě je jen ${row.pieces} ks této délky.`;
+        return;
+      }
+      const totalNeededPerBar = cutLen + kerf;
+      if (cutLen > row.lengthMm) {
+        preview.textContent = `Pozor: Požadovaná délka ${cutLen} mm je delší než tyč ${row.lengthMm} mm.`;
+        return;
+      }
+      const remainder = Math.max(0, row.lengthMm - totalNeededPerBar);
+      preview.textContent = `Z ${cutPcs} ks délky ${fmtInt(row.lengthMm)} mm se uřízne ${cutPcs}× ${fmtInt(cutLen)} mm (prořez ${kerf} mm). Zbytek na skladě: ${remainder > 0 ? `${cutPcs}× ${fmtInt(remainder)} mm` : '0 mm (spotřebováno celé)'}.`;
+    }
+
+    function executeCut() {
+      const id = document.getElementById('cutItemId').value;
+      const item = stockData.find(i => i.id === id);
+      if (!item) return;
+
+      const idx = Number(document.getElementById('cutSourceLength').value) || 0;
+      const row = item.items[idx];
+      if (!row) return;
+
+      const cutPcs = Math.max(1, Number(document.getElementById('cutPiecesCount').value) || 1);
+      const cutLen = Math.max(1, Number(document.getElementById('cutTargetLength').value) || 1);
+      const kerf = Math.max(0, Number(document.getElementById('cutKerfMm').value) || 0);
+
+      if (cutPcs > row.pieces || cutLen > row.lengthMm) {
+        alert('Nelze provést řez — zkontrolujte počet kusů nebo délku.');
+        return;
+      }
+
+      const remainder = Math.max(0, row.lengthMm - (cutLen + kerf));
+      row.pieces -= cutPcs;
+      if (row.pieces <= 0) {
+        item.items.splice(idx, 1);
+      }
+      if (remainder > 0) {
+        const existingSame = item.items.find(r => r.lengthMm === remainder);
+        if (existingSame) existingSame.pieces += cutPcs;
+        else item.items.push({ pieces: cutPcs, lengthMm: remainder });
+      }
+
+      if (item.items.length === 0) {
+        stockData = stockData.filter(i => i.id !== id);
+      }
+
+      saveStockData(`Dílenský řez (${item.name})`);
+      closeCutModal();
+    }
+
+    /* MODAL 2: HROMADNÉ SKENOVÁNÍ VÍCE SOUBORŮ (JPG / PDF) */
+    function openScanModal() {
+      const today = todayISO();
+      document.getElementById('scanPurchaseDate').value = today;
+      document.getElementById('scanAddedDate').value = today;
+      scanQueue = [];
+      scannedResults = [];
+      renderScanQueue();
+      renderScannedResultsTable();
+      document.getElementById('scanModal').classList.remove('hidden');
+    }
+
+    function closeScanModal() {
+      document.getElementById('scanModal').classList.add('hidden');
+    }
+
+    function clearScanQueue() {
+      scanQueue = [];
+      document.getElementById('scanFileInput').value = '';
+      renderScanQueue();
+    }
+
+    async function optimizeImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 2048;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.filter = 'contrast(1.08) brightness(1.02)';
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let quality = 0.85;
+            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+            while (dataUrl.length * 0.75 > 3.5 * 1024 * 1024 && quality > 0.45) {
+              quality -= 0.1;
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            const base64 = dataUrl.split(',')[1];
+            const newBytes = Math.round(base64.length * 0.75);
+            resolve({
+              base64,
+              mimeType: 'image/jpeg',
+              newBytes,
+              dims: `${w}×${h} px`
+            });
+          };
+          img.onerror = () => {
+            const base64 = String(ev.target.result).split(',')[1];
+            resolve({ base64, mimeType: file.type || 'image/jpeg', newBytes: file.size, dims: '' });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readPdfAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const base64 = String(ev.target.result).split(',')[1];
+          resolve({ base64, mimeType: 'application/pdf', newBytes: file.size, dims: 'PDF doklad' });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleScanFilesSelected(fileList) {
+      if (!fileList || !fileList.length) return;
+      const files = Array.from(fileList);
+
+      for (const f of files) {
+        const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+        const processed = isPdf ? await readPdfAsBase64(f) : await optimizeImageFile(f);
+        scanQueue.push({
+          name: f.name,
+          origBytes: f.size,
+          newBytes: processed.newBytes,
+          dims: processed.dims,
+          mimeType: processed.mimeType,
+          base64: processed.base64,
+          status: 'Čeká na přečtení'
+        });
+      }
+      renderScanQueue();
+    }
+
+    function renderScanQueue() {
+      const box = document.getElementById('scanQueueBox');
+      const listEl = document.getElementById('scanFilesList');
+      const countEl = document.getElementById('scanFilesCount');
+
+      if (!scanQueue.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      countEl.textContent = scanQueue.length;
+
+      listEl.innerHTML = scanQueue.map((f, idx) => `
+        <div class="py-1.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-900 truncate">${escapeHtml(f.name)}</div>
+            <div class="text-slate-500">
+              Původní: ${fmtMB(f.origBytes)} &rarr; Upraveno: ${fmtMB(f.newBytes)} ${f.dims ? `(${f.dims})` : ''} · <strong class="text-slate-700">${escapeHtml(f.status)}</strong>
+            </div>
+          </div>
+          <button type="button" onclick="removeScanFile(${idx})" class="btn-std btn-sm shrink-0">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeScanFile(idx) {
+      scanQueue.splice(idx, 1);
+      renderScanQueue();
+    }
+
+    function getActiveGeminiKey() {
+      const userKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+      return userKey || apiKey;
+    }
+
+    async function runAiScanAll() {
+      if (!scanQueue.length) return;
+      const btn = document.getElementById('btnRunAiScan');
+      const statusEl = document.getElementById('scanStatusMsg');
+      btn.disabled = true;
+
+      const key = getActiveGeminiKey();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+
+      const promptText = `Jsi expert na hutní materiál. Přečti tento dodací list / fakturu a vrať čistý JSON objekt se strukturou:
+{
+  "purchaseDate": "YYYY-MM-DD nebo prázdný řetězec",
+  "items": [
+    {
+      "category": "Jekly | Nosníky HEA/HEB/I/IPE | Profily U / UPE | Profily L | Plochá ocel | Trubky | Kruhová ocel | Čtvercová ocel | Šestihranná ocel | Ostatní",
+      "calcType": "rhs_10219 | rhs_10210 | en_profile | flat | tube | round | square | hex | fixed",
+      "name": "Název profilu a rozměr (např. Jekl svařovaný 80×80×4, HEB 160, Trubka 60,3×3,6)",
+      "dim1": 0,
+      "dim2": 0,
+      "dim3": 0,
+      "enProfile": "např. HEB 160 nebo prázdné",
+      "grade": "S235JR | S355J2 | 1.4301 | 1.4571 | Corten | P235GH | P265GH | 16Mo3 ...",
+      "pieces": 1,
+      "lengthMm": 6000
+    }
+  ]
+}
+Vrať pouze validní JSON bez markdown obalu.`;
+
+      for (let i = 0; i < scanQueue.length; i++) {
+        const item = scanQueue[i];
+        item.status = 'Čtu doklad...';
+        renderScanQueue();
+        statusEl.textContent = `Zpracovávám soubor ${i + 1} z ${scanQueue.length}: ${item.name}...`;
+
+        try {
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: promptText },
+                  { inlineData: { mimeType: item.mimeType, data: item.base64 } }
+                ]
+              }]
+            })
+          });
+
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const json = await resp.json();
+          const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+          const cleaned = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          if (parsed.purchaseDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.purchaseDate)) {
+            document.getElementById('scanPurchaseDate').value = parsed.purchaseDate;
+          }
+
+          const items = Array.isArray(parsed.items) ? parsed.items : [];
+          items.forEach(it => {
+            scannedResults.push({
+              category: CATEGORY_ORDER.includes(it.category) ? it.category : 'Ostatní',
+              calcType: it.calcType || 'flat',
+              name: it.name || 'Neznámý profil',
+              dim1: Number(it.dim1) || 0,
+              dim2: Number(it.dim2) || 0,
+              dim3: Number(it.dim3) || 0,
+              enProfile: it.enProfile || '',
+              grade: it.grade || 'S235JR',
+              pieces: Math.max(1, Number(it.pieces) || 1),
+              lengthMm: Math.max(1, Number(it.lengthMm) || 6000)
+            });
+          });
+
+          item.status = `Přečteno (${items.length} pol.)`;
+        } catch (err) {
+          item.status = `Chyba čtení (${err.message})`;
+        }
+        renderScanQueue();
+        renderScannedResultsTable();
+      }
+
+      btn.disabled = false;
+      statusEl.textContent = `Dokončeno. Celkem rozpoznáno položek: ${scannedResults.length}.`;
+    }
+
+    function addEmptyScannedRow() {
+      scannedResults.push({
+        category: 'Jekly',
+        calcType: 'rhs_10219',
+        name: 'Jekl svařovaný 80×80×4',
+        dim1: 80,
+        dim2: 80,
+        dim3: 4,
+        enProfile: '',
+        grade: 'S235JR',
+        pieces: 1,
+        lengthMm: 6000
+      });
+      renderScannedResultsTable();
+    }
+
+    function renderScannedResultsTable() {
+      const tbody = document.getElementById('scannedItemsBody');
+      const footer = document.getElementById('scanSummaryFooter');
+      if (!tbody) return;
+
+      if (!scannedResults.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-5 text-xs text-slate-500">Nahrajte PDF nebo obrázek dokladu a klikněte na „Přečíst a dešifrovat vše“, nebo přidejte řádek ručně.</td></tr>`;
+        footer.textContent = 'Položek: 0 · Celkem ks: 0 ks · Celkem délka: 0,00 m · Celkem hmotnost: 0,0 kg';
+        return;
+      }
+
+      let totPcs = 0, totLen = 0, totKg = 0;
+
+      tbody.innerHTML = scannedResults.map((r, idx) => {
+        const st = computeItemStats({ ...r, items: [{ pieces: r.pieces, lengthMm: r.lengthMm }] });
+        totPcs += st.totalPieces;
+        totLen += st.totalMeters;
+        totKg += st.totalKg;
+
+        const dimText = r.calcType === 'en_profile'
+          ? (r.enProfile || r.name)
+          : [r.dim1, r.dim2, r.dim3].filter(v => v > 0).join('×');
+
+        return `
+          <tr>
+            <td>
+              <select onchange="updateScannedRow(${idx}, 'category', this.value)" class="inp-std !h-8 !text-xs">
+                ${CATEGORY_ORDER.map(c => `<option value="${c}" ${c === r.category ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </td>
+            <td><input type="text" value="${escapeHtml(r.name)}" onchange="updateScannedRow(${idx}, 'name', this.value)" class="inp-std !h-8 !text-xs" /></td>
+            <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHtml(dimText || '—')}</td>
+            <td><input type="text" value="${escapeHtml(r.grade)}" onchange="updateScannedRow(${idx}, 'grade', this.value)" class="inp-std !h-8 !w-24 !text-xs" /></td>
+            <td><input type="number" min="1" value="${r.pieces}" onchange="updateScannedRow(${idx}, 'pieces', Number(this.value))" class="inp-std !h-8 !w-16 !text-xs" /></td>
+            <td><input type="number" min="1" value="${r.lengthMm}" onchange="updateScannedRow(${idx}, 'lengthMm', Number(this.value))" class="inp-std !h-8 !w-24 !text-xs" /></td>
+            <td class="text-right text-xs font-bold tabular-nums whitespace-nowrap">${fmtNum(st.totalMeters, 2)} m / ${fmtNum(st.totalKg, 1)} kg</td>
+            <td><button type="button" onclick="removeScannedRow(${idx})" class="btn-std btn-sm">✕</button></td>
+          </tr>
+        `;
+      }).join('');
+
+      footer.textContent = `Položek: ${scannedResults.length} · Celkem ks: ${fmtInt(totPcs)} ks · Celkem délka: ${fmtNum(totLen, 2)} m · Celkem hmotnost: ${fmtNum(totKg, 1)} kg`;
+    }
+
+    function updateScannedRow(idx, field, val) {
+      if (!scannedResults[idx]) return;
+      scannedResults[idx][field] = val;
+      renderScannedResultsTable();
+    }
+
+    function removeScannedRow(idx) {
+      scannedResults.splice(idx, 1);
+      renderScannedResultsTable();
+    }
+
+    function commitScannedItems() {
+      if (!scannedResults.length) {
+        alert('Nejsou připraveny žádné položky k naskladnění.');
+        return;
+      }
+      const pDate = document.getElementById('scanPurchaseDate').value || todayISO();
+      const aDate = document.getElementById('scanAddedDate').value || todayISO();
+
+      scannedResults.forEach((r, idx) => {
+        stockData.push({
+          id: `scan-${Date.now()}-${idx}`,
+          category: r.category,
+          calcType: r.calcType,
+          name: r.name,
+          dim1: r.dim1,
+          dim2: r.dim2,
+          dim3: r.dim3,
+          enProfile: r.enProfile,
+          grade: r.grade,
+          purchaseDate: pDate,
+          addedDate: aDate,
+          items: [{ pieces: r.pieces, lengthMm: r.lengthMm }]
+        });
+      });
+
+      saveStockData(`Naskenovaný nákup (${scannedResults.length} pol.)`);
+      closeScanModal();
+    }
+
+    /* MODAL 4: AKTUALIZACE SKLADU ZE SOUBORU & INDEXEDDB SLOŽKA PC */
+    function openSyncModal() {
+      renderLastUpdateDisplay();
+      document.getElementById('syncStatusMsg').textContent = '';
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('syncModal').classList.add('hidden');
+    }
+
+    function openIdb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveDirHandleToIdb(handle) {
+      try {
+        const db = await openIdb();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(handle, 'pc_dir');
+      } catch (e) {}
+    }
+
+    async function loadDirHandleFromIdb() {
+      try {
+        const db = await openIdb();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('pc_dir');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function pickPcDirectory() {
+      if (!window.showDirectoryPicker) {
+        alert('Tento prohlížeč nepodporuje přímý výběr složky. Použijte Google Chrome nebo Microsoft Edge na PC.');
+        return;
+      }
+      try {
+        pcDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        await saveDirHandleToIdb(pcDirectoryHandle);
+        updatePcDirStatus();
+      } catch (e) {}
+    }
+
+    async function clearPcDirectory() {
+      pcDirectoryHandle = null;
+      await saveDirHandleToIdb(null);
+      updatePcDirStatus();
+    }
+
+    function updatePcDirStatus() {
+      const el = document.getElementById('pcDirStatusText');
+      if (!el) return;
+      el.textContent = pcDirectoryHandle
+        ? `Stav složky: Připojena složka „${pcDirectoryHandle.name}“`
+        : 'Stav složky: Nevybrána (soubory se uloží standardně do Stažených souborů)';
+    }
+
+    async function saveDataToPcDir() {
+      const payload = JSON.stringify({ meta: stockMeta, items: stockData }, null, 2);
+      const statusEl = document.getElementById('syncStatusMsg');
+      try {
+        if (!pcDirectoryHandle) pcDirectoryHandle = await loadDirHandleFromIdb();
+        if (pcDirectoryHandle) {
+          const perm = await pcDirectoryHandle.requestPermission({ mode: 'readwrite' });
+          if (perm === 'granted') {
+            const fh = await pcDirectoryHandle.getFileHandle('Rikvan_sklad_data.json', { create: true });
+            const writable = await fh.createWritable();
+            await writable.write(payload);
+            await writable.close();
+            statusEl.textContent = `Uloženo do složky „${pcDirectoryHandle.name}/Rikvan_sklad_data.json“.`;
+            return;
+          }
+        }
+      } catch (e) {}
+      exportJsonBackup();
+      statusEl.textContent = 'Soubor Rikvan_sklad_data.json byl stažen do počítače.';
+    }
+
+    async function loadLatestFromPcDir() {
+      const statusEl = document.getElementById('syncStatusMsg');
+      try {
+        if (!pcDirectoryHandle) pcDirectoryHandle = await loadDirHandleFromIdb();
+        if (!pcDirectoryHandle) {
+          await pickPcDirectory();
+        }
+        if (pcDirectoryHandle) {
+          const perm = await pcDirectoryHandle.requestPermission({ mode: 'read' });
+          if (perm === 'granted') {
+            const fh = await pcDirectoryHandle.getFileHandle('Rikvan_sklad_data.json');
+            const file = await fh.getFile();
+            await handleSyncFileUpload(file);
+            return;
+          }
+        }
+      } catch (e) {
+        statusEl.textContent = 'V připojené složce nebyl nalezen soubor Rikvan_sklad_data.json.';
+      }
+    }
+
+    async function shareDataForMobile() {
+      const payload = JSON.stringify({ meta: stockMeta, items: stockData }, null, 2);
+      const file = new File([payload], 'Rikvan_sklad_data.json', { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'Rikvan sklad data' });
+          return;
+        } catch (e) {}
+      }
+      exportJsonBackup();
+    }
+
+    async function handleSyncFileUpload(file) {
+      if (!file) return;
+      const mode = document.getElementById('syncImportMode').value;
+      const statusEl = document.getElementById('syncStatusMsg');
+      const text = await file.text();
+
+      try {
+        let importedItems = [];
+        if (file.name.toLowerCase().endsWith('.csv')) {
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(';');
+            if (cols.length >= 6) {
+              importedItems.push({
+                id: `csv-${Date.now()}-${i}`,
+                category: cols[0] || 'Ostatní',
+                calcType: 'fixed',
+                name: cols[1] || 'Položka CSV',
+                grade: cols[2] || 'S235JR',
+                purchaseDate: todayISO(),
+                addedDate: todayISO(),
+                fixedWeightKg: parseFloat(String(cols[5]).replace(',', '.')) || 0,
+                items: [{ pieces: parseInt(cols[3], 10) || 1, lengthMm: 0 }]
+              });
+            }
+          }
+        } else {
+          const parsed = JSON.parse(text);
+          importedItems = Array.isArray(parsed) ? parsed : (parsed.items || []);
+        }
+
+        if (!importedItems.length) {
+          statusEl.textContent = 'Soubor neobsahuje žádné platné položky.';
+          return;
+        }
+
+        if (mode === 'REPLACE') {
+          stockData = importedItems;
+        } else {
+          const existingIds = new Set(stockData.map(i => i.id));
+          importedItems.forEach((it, idx) => {
+            if (!it.id || existingIds.has(it.id)) {
+              it.id = `imp-${Date.now()}-${idx}`;
+            }
+            stockData.push(it);
+          });
+        }
+
+        saveStockData(`Aktualizace ze souboru (${file.name})`);
+        statusEl.textContent = `Sklad byl aktualizován (${importedItems.length} položek ze souboru ${file.name}).`;
+      } catch (err) {
+        statusEl.textContent = `Chyba při načítání souboru: ${err.message}`;
+      }
+    }
+
+    function exportJsonBackup() {
+      const payload = JSON.stringify({ meta: stockMeta, items: stockData }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Rikvan_sklad_data.json`;
+      a.click();
+    }
+
+    function exportCsv() {
+      const rows = [['Kategorie', 'Profil', 'Jakost', 'Datum nákupu', 'Kusy', 'Délka (m)', 'Hmotnost (kg)']];
+      stockData.forEach(it => {
+        const st = computeItemStats(it);
+        rows.push([
+          it.category,
+          it.name,
+          it.grade,
+          fmtDateCZ(it.purchaseDate),
+          st.totalPieces,
+          fmtNum(st.totalMeters, 2),
+          fmtNum(st.totalKg, 1)
+        ]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Rikvan_sklad_${todayISO()}.csv`;
+      a.click();
+    }
+
+    /* API klíč */
+    function saveUserApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (!val) return;
+      localStorage.setItem(API_KEY_STORAGE, val);
+      updateApiKeyStatus();
+    }
+    function clearUserApiKey() {
+      localStorage.removeItem(API_KEY_STORAGE);
+      document.getElementById('apiKeyInput').value = '';
+      updateApiKeyStatus();
+    }
+    function updateApiKeyStatus() {
+      const saved = localStorage.getItem(API_KEY_STORAGE) || '';
+      const el = document.getElementById('apiKeyStatusText');
+      if (el) {
+        el.textContent = saved
+          ? `Stav: Uložen vlastní klíč (koncovka ...${saved.slice(-4)})`
+          : 'Stav: Automatický režim (v náhledu funguje bez zadání klíče)';
+      }
+    }
+
+    /* MODAL 5 & 6: NÁHLED TISKU A4 PŘED TISKEM + VEKTOROVÉ PDF */
+    function openPdfModal() {
+      document.getElementById('pdfStatusMsg').textContent = '';
+      document.getElementById('pdfModal').classList.remove('hidden');
+    }
+
+    function closePdfModal() {
+      document.getElementById('pdfModal').classList.add('hidden');
+    }
+
+    function getSelectedPdfScope() {
+      const checked = document.querySelector('input[name="pdfScope"]:checked');
+      return checked ? checked.value : 'LIST';
+    }
+
+    function openPrintPreview() {
+      const scope = getSelectedPdfScope();
+      const orient = document.getElementById('pdfOrientation').value || 'landscape';
+      closePdfModal();
+
+      document.getElementById('previewScopeSelect').value = scope;
+      document.getElementById('previewOrientSelect').value = orient;
+      renderPrintPreviewContent();
+      document.getElementById('printPreviewModal').classList.remove('hidden');
+    }
+
+    function closePrintPreview() {
+      document.getElementById('printPreviewModal').classList.add('hidden');
+      document.body.classList.remove('printing-preview');
+    }
+
+    function renderPrintPreviewContent() {
+      const scope = document.getElementById('previewScopeSelect').value;
+      const orient = document.getElementById('previewOrientSelect').value;
+      const sheet = document.getElementById('printPreviewSheet');
+      const metaBadge = document.getElementById('printPreviewMetaBadge');
+
+      sheet.className = `a4-paper-sheet ${orient}`;
+      metaBadge.textContent = orient === 'landscape' ? 'Formát A4 na šířku' : 'Formát A4 na výšku';
+
+      let html = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1.5px solid #0f172a; padding-bottom:6px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 5H11V25H31V31H5V5Z" fill="#000000"/>
+              <rect x="14" y="5" width="9" height="9" stroke="#000000" stroke-width="2.6"/>
+              <circle cx="27.5" cy="18.5" r="4.2" stroke="#000000" stroke-width="2.6"/>
+              <rect x="14" y="17.5" width="6" height="4.5" fill="#000000"/>
+            </svg>
+            <strong style="font-size:15px; color:#0f172a;">Rikvan sklad &amp; pila</strong>
+          </div>
+          <div style="font-size:10px; color:#475569; text-align:right;">
+            Aktualizace skladu: <strong>${escapeHtml(stockMeta.updatedAt)}</strong> · Tisk: ${fmtNowCZ()}
+          </div>
+        </div>
+      `;
+
+      if (scope === 'LIST' || scope === 'FULL') {
+        const rows = getFilteredStock();
+        let sumItems = 0, sumPcs = 0, sumLen = 0, sumKg = 0;
+
+        html += `
+          <div style="font-size:12px; font-weight:700; margin-bottom:5px; color:#0f172a;">Přehled skladových zásob (${rows.length} položek)</div>
+          <table class="preview-print-table" style="margin-bottom:14px;">
+            <thead>
+              <tr>
+                <th>Profil a rozměr</th>
+                <th>Jakost</th>
+                <th>Datum nákupu</th>
+                <th>Kusy a délky (mm)</th>
+                <th style="text-align:right;">Délka (m)</th>
+                <th style="text-align:right;">kg/m</th>
+                <th style="text-align:right;">Hmotnost (kg)</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        const cats = CATEGORY_ORDER.filter(c => rows.some(r => r.category === c));
+        cats.forEach(cat => {
+          const catRows = rows.filter(r => r.category === cat);
+          html += `<tr class="p-cat"><td colspan="7">${escapeHtml(cat)} (${catRows.length})</td></tr>`;
+          catRows.forEach(item => {
+            const st = computeItemStats(item);
+            sumItems += 1;
+            sumPcs += st.totalPieces;
+            sumLen += st.totalMeters;
+            sumKg += st.totalKg;
+            const pcsStr = item.calcType === 'fixed' ? '1 bal. (pevná hm.)' : `${fmtInt(st.totalPieces)} ks (${formatPiecesDetail(item)})`;
+            html += `
+              <tr>
+                <td><strong>${escapeHtml(item.name)}</strong></td>
+                <td><span class="${getGradeBadgeClass(item.grade)}" style="font-size:10px; padding:1px 5px;">${escapeHtml(item.grade)}</span></td>
+                <td>${fmtDateCZ(item.purchaseDate)}</td>
+                <td>${escapeHtml(pcsStr)}</td>
+                <td style="text-align:right;">${item.calcType === 'fixed' ? '—' : fmtNum(st.totalMeters, 2)}</td>
+                <td style="text-align:right;">${item.calcType === 'fixed' ? '—' : fmtNum(st.kgPerM, 2)}</td>
+                <td style="text-align:right;"><strong>${fmtNum(st.totalKg, 1)}</strong></td>
+              </tr>
+            `;
+          });
+        });
+
+        html += `
+              <tr class="p-tot">
+                <td colspan="3">CELKEM (${fmtInt(sumItems)} POLOŽEK)</td>
+                <td>${fmtInt(sumPcs)} ks</td>
+                <td style="text-align:right;">${fmtNum(sumLen, 2)} m</td>
+                <td style="text-align:right;">—</td>
+                <td style="text-align:right;">${fmtNum(sumKg, 1)} kg</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (scope === 'BALANCE' || scope === 'FULL') {
+        const items = getBalanceItems();
+        const byCat = {};
+        const byGrade = {};
+        let gItems = 0, gPcs = 0, gLen = 0, gKg = 0;
+
+        items.forEach(it => {
+          const st = computeItemStats(it);
+          gItems += 1; gPcs += st.totalPieces; gLen += st.totalMeters; gKg += st.totalKg;
+          if (!byCat[it.category]) byCat[it.category] = { items: 0, pcs: 0, len: 0, kg: 0 };
+          byCat[it.category].items += 1; byCat[it.category].pcs += st.totalPieces; byCat[it.category].len += st.totalMeters; byCat[it.category].kg += st.totalKg;
+
+          const gr = it.grade || 'Neuvedeno';
+          if (!byGrade[gr]) byGrade[gr] = { items: 0, pcs: 0, len: 0, kg: 0 };
+          byGrade[gr].items += 1; byGrade[gr].pcs += st.totalPieces; byGrade[gr].len += st.totalMeters; byGrade[gr].kg += st.totalKg;
+        });
+
+        html += `
+          <div style="font-size:12px; font-weight:700; margin-bottom:5px; color:#0f172a;">Souhrnná bilance skladu (${fmtNum(gKg, 1)} kg / ${fmtNum(gKg / 1000, 2)} t)</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <table class="preview-print-table">
+              <thead>
+                <tr><th>Typ profilu</th><th style="text-align:right;">Ks</th><th style="text-align:right;">Délka (m)</th><th style="text-align:right;">Hmotnost (kg)</th></tr>
+              </thead>
+              <tbody>
+                ${CATEGORY_ORDER.filter(c => byCat[c]).map(c => `
+                  <tr>
+                    <td>${escapeHtml(c)}</td>
+                    <td style="text-align:right;">${fmtInt(byCat[c].pcs)}</td>
+                    <td style="text-align:right;">${fmtNum(byCat[c].len, 2)}</td>
+                    <td style="text-align:right;"><strong>${fmtNum(byCat[c].kg, 1)}</strong></td>
+                  </tr>
+                `).join('')}
+                <tr class="p-tot">
+                  <td>CELKEM</td>
+                  <td style="text-align:right;">${fmtInt(gPcs)}</td>
+                  <td style="text-align:right;">${fmtNum(gLen, 2)}</td>
+                  <td style="text-align:right;">${fmtNum(gKg, 1)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table class="preview-print-table">
+              <thead>
+                <tr><th>Jakost</th><th style="text-align:right;">Ks</th><th style="text-align:right;">Délka (m)</th><th style="text-align:right;">Hmotnost (kg)</th></tr>
+              </thead>
+              <tbody>
+                ${Object.keys(byGrade).sort((a, b) => byGrade[b].kg - byGrade[a].kg).map(g => `
+                  <tr>
+                    <td><span class="${getGradeBadgeClass(g)}" style="font-size:10px; padding:1px 5px;">${escapeHtml(g)}</span></td>
+                    <td style="text-align:right;">${fmtInt(byGrade[g].pcs)}</td>
+                    <td style="text-align:right;">${fmtNum(byGrade[g].len, 2)}</td>
+                    <td style="text-align:right;"><strong>${fmtNum(byGrade[g].kg, 1)}</strong></td>
+                  </tr>
+                `).join('')}
+                <tr class="p-tot">
+                  <td>CELKEM</td>
+                  <td style="text-align:right;">${fmtInt(gPcs)}</td>
+                  <td style="text-align:right;">${fmtNum(gLen, 2)}</td>
+                  <td style="text-align:right;">${fmtNum(gKg, 1)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      sheet.innerHTML = html;
+    }
+
+    function triggerNativePrintFromPreview() {
+      const orient = document.getElementById('previewOrientSelect').value || 'landscape';
+      let styleEl = document.getElementById('dynamicPrintPageStyle');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamicPrintPageStyle';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `@media print { @page { size: A4 ${orient}; margin: 10mm; } }`;
+
+      document.body.classList.add('printing-preview');
+      window.focus();
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove('printing-preview');
+        }, 500);
+      }, 120);
+    }
+
+    async function savePdfFromPreview() {
+      const scope = document.getElementById('previewScopeSelect').value;
+      const orient = document.getElementById('previewOrientSelect').value;
+      await generateAndDeliverPdf('download', scope, orient);
+    }
+
+    /* Generování vektorového PDF přes pdfmake */
+    function buildPdfMakeDocDef(scope, orientation) {
+      const thinLayout = {
+        hLineWidth: (i, node) => (i === 0 || i === node.table.body.length ? 0.8 : 0.4),
+        vLineWidth: () => 0.4,
+        hLineColor: () => '#cbd5e1',
+        vLineColor: () => '#e2e8f0',
+        paddingLeft: () => 4,
+        paddingRight: () => 4,
+        paddingTop: () => 3,
+        paddingBottom: () => 3
+      };
+
+      const content = [
+        {
+          columns: [
+            { text: 'Rikvan sklad & pila', fontSize: 13, bold: true, color: '#0f172a' },
+            { text: `Aktualizace skladu: ${stockMeta.updatedAt}`, fontSize: 8.5, color: '#475569', alignment: 'right', margin: [0, 3, 0, 0] }
+          ],
+          margin: [0, 0, 0, 8]
+        }
+      ];
+
+      if (scope === 'LIST' || scope === 'FULL') {
+        const rows = getFilteredStock();
+        let sumItems = 0, sumPcs = 0, sumLen = 0, sumKg = 0;
+
+        const body = [[
+          { text: 'PROFIL A ROZMĚR', bold: true, fillColor: '#f1f5f9', fontSize: 7.5 },
+          { text: 'JAKOST', bold: true, fillColor: '#f1f5f9', fontSize: 7.5 },
+          { text: 'NÁKUP', bold: true, fillColor: '#f1f5f9', fontSize: 7.5 },
+          { text: 'KUSY A DÉLKY (MM)', bold: true, fillColor: '#f1f5f9', fontSize: 7.5 },
+          { text: 'DÉLKA (M)', bold: true, fillColor: '#f1f5f9', alignment: 'right', fontSize: 7.5 },
+          { text: 'KG/M', bold: true, fillColor: '#f1f5f9', alignment: 'right', fontSize: 7.5 },
+          { text: 'HMOTNOST (KG)', bold: true, fillColor: '#f1f5f9', alignment: 'right', fontSize: 7.5 }
+        ]];
+
+        const cats = CATEGORY_ORDER.filter(c => rows.some(r => r.category === c));
+        cats.forEach(cat => {
+          const catRows = rows.filter(r => r.category === cat);
+          body.push([{ text: `${cat.toUpperCase()} (${catRows.length})`, colSpan: 7, bold: true, fillColor: '#f8fafc', fontSize: 7.5 }, {}, {}, {}, {}, {}, {}]);
+          catRows.forEach(item => {
+            const st = computeItemStats(item);
+            sumItems += 1; sumPcs += st.totalPieces; sumLen += st.totalMeters; sumKg += st.totalKg;
+            const gc = getGradePdfColors(item.grade);
+            const pcsStr = item.calcType === 'fixed' ? '1 bal. (pevná hm.)' : `${fmtInt(st.totalPieces)} ks (${formatPiecesDetail(item)})`;
+            body.push([
+              { text: item.name, bold: true, fontSize: 8 },
+              { text: item.grade, bold: true, fontSize: 7.5, fillColor: gc.fill, color: gc.text },
+              { text: fmtDateCZ(item.purchaseDate), fontSize: 8 },
+              { text: pcsStr, fontSize: 7.5 },
+              { text: item.calcType === 'fixed' ? '—' : fmtNum(st.totalMeters, 2), alignment: 'right', fontSize: 8 },
+              { text: item.calcType === 'fixed' ? '—' : fmtNum(st.kgPerM, 2), alignment: 'right', fontSize: 8 },
+              { text: fmtNum(st.totalKg, 1), bold: true, alignment: 'right', fontSize: 8 }
+            ]);
+          });
+        });
+
+        body.push([
+          { text: `CELKEM (${fmtInt(sumItems)} POLOŽEK)`, colSpan: 3, bold: true, fillColor: '#f1f5f9', fontSize: 8 }, {}, {},
+          { text: `${fmtInt(sumPcs)} ks`, bold: true, fillColor: '#f1f5f9', fontSize: 8 },
+          { text: `${fmtNum(sumLen, 2)} m`, bold: true, fillColor: '#f1f5f9', alignment: 'right', fontSize: 8 },
+          { text: '—', bold: true, fillColor: '#f1f5f9', alignment: 'right', fontSize: 8 },
+          { text: `${fmtNum(sumKg, 1)} kg`, bold: true, fillColor: '#f1f5f9', alignment: 'right', fontSize: 8 }
+        ]);
+
+        content.push({
+          table: {
+            headerRows: 1,
+            widths: ['*', 'auto', 'auto', '*', 'auto', 'auto', 'auto'],
+            body
+          },
+          layout: thinLayout,
+          margin: [0, 0, 0, 10]
+        });
+      }
+
+      if (scope === 'BALANCE' || scope === 'FULL') {
+        const items = getBalanceItems();
+        const byCat = {};
+        const byGrade = {};
+        let gPcs = 0, gLen = 0, gKg = 0;
+
+        items.forEach(it => {
+          const st = computeItemStats(it);
+          gPcs += st.totalPieces; gLen += st.totalMeters; gKg += st.totalKg;
+          if (!byCat[it.category]) byCat[it.category] = { pcs: 0, len: 0, kg: 0 };
+          byCat[it.category].pcs += st.totalPieces; byCat[it.category].len += st.totalMeters; byCat[it.category].kg += st.totalKg;
+
+          const gr = it.grade || 'Neuvedeno';
+          if (!byGrade[gr]) byGrade[gr] = { pcs: 0, len: 0, kg: 0 };
+          byGrade[gr].pcs += st.totalPieces; byGrade[gr].len += st.totalMeters; byGrade[gr].kg += st.totalKg;
+        });
+
+        const catBody = [[
+          { text: 'TYP PROFILU', bold: true, fillColor: '#f1f5f9' },
+          { text: 'KUSŮ', bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: 'DÉLKA (M)', bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: 'HMOTNOST (KG)', bold: true, fillColor: '#f1f5f9', alignment: 'right' }
+        ]];
+        CATEGORY_ORDER.filter(c => byCat[c]).forEach(c => {
+          catBody.push([
+            c,
+            { text: fmtInt(byCat[c].pcs), alignment: 'right' },
+            { text: fmtNum(byCat[c].len, 2), alignment: 'right' },
+            { text: fmtNum(byCat[c].kg, 1), bold: true, alignment: 'right' }
+          ]);
+        });
+        catBody.push([
+          { text: 'CELKEM', bold: true, fillColor: '#f1f5f9' },
+          { text: fmtInt(gPcs), bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: fmtNum(gLen, 2), bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: fmtNum(gKg, 1), bold: true, fillColor: '#f1f5f9', alignment: 'right' }
+        ]);
+
+        const gradeBody = [[
+          { text: 'JAKOST', bold: true, fillColor: '#f1f5f9' },
+          { text: 'KUSŮ', bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: 'DÉLKA (M)', bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: 'HMOTNOST (KG)', bold: true, fillColor: '#f1f5f9', alignment: 'right' }
+        ]];
+        Object.keys(byGrade).sort((a, b) => byGrade[b].kg - byGrade[a].kg).forEach(g => {
+          const gc = getGradePdfColors(g);
+          gradeBody.push([
+            { text: g, bold: true, fillColor: gc.fill, color: gc.text },
+            { text: fmtInt(byGrade[g].pcs), alignment: 'right' },
+            { text: fmtNum(byGrade[g].len, 2), alignment: 'right' },
+            { text: fmtNum(byGrade[g].kg, 1), bold: true, alignment: 'right' }
+          ]);
+        });
+        gradeBody.push([
+          { text: 'CELKEM', bold: true, fillColor: '#f1f5f9' },
+          { text: fmtInt(gPcs), bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: fmtNum(gLen, 2), bold: true, fillColor: '#f1f5f9', alignment: 'right' },
+          { text: fmtNum(gKg, 1), bold: true, fillColor: '#f1f5f9', alignment: 'right' }
+        ]);
+
+        content.push({ text: 'Souhrnná bilance skladu', fontSize: 10, bold: true, margin: [0, 2, 0, 4] });
+        content.push({
+          columns: [
+            { table: { headerRows: 1, widths: ['*', 'auto', 'auto', 'auto'], body: catBody }, layout: thinLayout, fontSize: 7.5 },
+            { table: { headerRows: 1, widths: ['*', 'auto', 'auto', 'auto'], body: gradeBody }, layout: thinLayout, fontSize: 7.5 }
+          ],
+          columnGap: 10
+        });
+      }
+
+      return {
+        pageSize: 'A4',
+        pageOrientation: orientation,
+        pageMargins: [24, 24, 24, 28],
+        content,
+        footer: (currentPage, pageCount) => ({
+          text: `Rikvan sklad & pila · Strana ${currentPage} z ${pageCount}`,
+          fontSize: 7.5,
+          color: '#64748b',
+          alignment: 'right',
+          margin: [0, 0, 24, 0]
+        })
+      };
+    }
+
+    async function handlePdfAction(action) {
+      const scope = getSelectedPdfScope();
+      const orient = document.getElementById('pdfOrientation').value || 'landscape';
+      await generateAndDeliverPdf(action, scope, orient);
+    }
+
+    async function generateAndDeliverPdf(action, scope, orientation) {
+      const statusEl = document.getElementById('pdfStatusMsg');
+      if (typeof pdfMake === 'undefined') {
+        alert('Knihovna pro tvorbu PDF se ještě načítá, zkuste to za okamžik.');
+        return;
+      }
+
+      const fileName = `Rikvan_sklad_${todayISO()}.pdf`;
+      const docDef = buildPdfMakeDocDef(scope, orientation);
+      const pdfDoc = pdfMake.createPdf(docDef);
+
+      if (action === 'download') {
+        pdfDoc.download(fileName);
+        if (statusEl) statusEl.textContent = `Soubor ${fileName} byl stažen.`;
+        return;
+      }
+
+      pdfDoc.getBlob(async (blob) => {
+        if (action === 'pc_folder') {
+          try {
+            if (!pcDirectoryHandle) pcDirectoryHandle = await loadDirHandleFromIdb();
+            if (!pcDirectoryHandle && window.showDirectoryPicker) {
+              pcDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+              await saveDirHandleToIdb(pcDirectoryHandle);
+              updatePcDirStatus();
+            }
+            if (pcDirectoryHandle) {
+              const perm = await pcDirectoryHandle.requestPermission({ mode: 'readwrite' });
+              if (perm === 'granted') {
+                const fh = await pcDirectoryHandle.getFileHandle(fileName, { create: true });
+                const writable = await fh.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                if (statusEl) statusEl.textContent = `PDF uloženo do složky „${pcDirectoryHandle.name}/${fileName}“.`;
+                return;
+              }
+            }
+          } catch (e) {}
+          pdfDoc.download(fileName);
+          if (statusEl) statusEl.textContent = `Soubor ${fileName} byl stažen do počítače.`;
+        } else if (action === 'gdrive') {
+          const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            try {
+              await navigator.share({ files: [pdfFile], title: 'Rikvan sklad PDF' });
+              if (statusEl) statusEl.textContent = 'PDF odesláno ke sdílení (vyberte Disk Google).';
+              return;
+            } catch (e) {}
+          }
+          pdfDoc.download(fileName);
+          if (statusEl) {
+            statusEl.innerHTML = `PDF staženo. <a href="https://drive.google.com" target="_blank" rel="noopener" class="underline font-semibold">Otevřít Disk Google &rarr;</a>`;
+          }
+        }
+      });
+    }
+
+    /* Drag & drop pro skenování */
+    function initDropZone() {
+      const dz = document.getElementById('scanDropZone');
+      if (!dz) return;
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('border-slate-800', 'bg-slate-100');
+      });
+      dz.addEventListener('dragleave', () => {
+        dz.classList.remove('border-slate-800', 'bg-slate-100');
+      });
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-slate-800', 'bg-slate-100');
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleScanFilesSelected(e.dataTransfer.files);
+        }
+      });
+    }
+
+    /* Start aplikace */
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadStockData();
+      populateFilterDropdowns();
+      renderStockTable();
+      updateCalcInputs();
+      updateApiKeyStatus();
+      initDropZone();
+
+      pcDirectoryHandle = await loadDirHandleFromIdb();
+      updatePcDirStatus();
+    });
+  </script>
+</body>
+</html>
