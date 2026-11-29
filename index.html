@@ -119,7 +119,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Sjednocené ovládací prvky */
     .btn-std {
       display: inline-flex;
       align-items: center;
@@ -181,7 +180,6 @@
       }
     }
 
-    /* Barevné štítky jakostí */
     .grade-badge {
       display: inline-flex;
       align-items: center;
@@ -224,7 +222,6 @@
       color: #334155 !important;
     }
 
-    /* Záložky */
     .tab-btn {
       padding: 0.65rem 0.25rem;
       font-size: 0.9rem;
@@ -244,7 +241,6 @@
       border-bottom-color: #0f172a;
     }
 
-    /* Tabulky */
     .tbl-wrap {
       width: 100%;
       overflow-x: auto;
@@ -294,7 +290,6 @@
       padding: 0.65rem 0.7rem;
     }
 
-    /* Náhled tisku A4 na obrazovce */
     .a4-paper-sheet {
       background: #ffffff;
       color: #0f172a;
@@ -348,7 +343,6 @@
       border-top: 1.5px solid #64748b;
     }
 
-    /* Tiskové styly */
     @media print {
       @page {
         margin: 10mm;
@@ -401,13 +395,11 @@
 <body class="bg-white text-slate-900">
 
   <div id="appMain" class="w-full min-h-screen px-3 sm:px-6 py-4 sm:py-5">
-    <!-- Záhlaví: Logo + nadpis spojené v jednom řádku -->
+    <!-- Záhlaví -->
     <header class="pb-4 border-b border-slate-200">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <!-- Levá část: 1. řádek Logo + Nadpis, 2. řádek Poslední aktualizace -->
         <div class="min-w-0">
-          <div class="flex items-center gap-2.5">
-            <!-- Černé logo Návrh #02 (Sestava profilů) -->
+          <div class="flex flex-wrap items-center gap-2.5">
             <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0" aria-hidden="true">
               <path d="M5 5H11V25H31V31H5V5Z" fill="#000000"/>
               <rect x="14" y="5" width="9" height="9" stroke="#000000" stroke-width="2.6"/>
@@ -417,13 +409,19 @@
             <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-950 whitespace-nowrap leading-none">
               Rikvan sklad &amp; pila
             </h1>
+
+            <!-- Indikátor živé synchronizace s Diskem Google -->
+            <button type="button" id="cloudStatusBadge" onclick="openCloudPinModal()" title="Klikněte pro nastavení firemního PINu nebo synchronizaci s Diskem Google" class="no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer">
+              <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="cloudStatusText">Disk Google: Čeká na PIN</span>
+            </button>
           </div>
           <p class="mt-1.5 text-xs sm:text-sm text-slate-600 tabular-nums">
             Poslední aktualizace skladu: <strong id="lastUpdateText" class="font-semibold text-slate-900">—</strong>
           </p>
         </div>
 
-        <!-- Pravá část: Sjednocená tlačítka (2x2 na mobilu, 1 řádek na PC) -->
+        <!-- Ovládací tlačítka -->
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 no-print">
           <button type="button" onclick="openScanModal()" class="btn-std">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -441,13 +439,13 @@
             <span>Ruční příjem</span>
           </button>
 
-          <button type="button" onclick="openSyncModal()" class="btn-std">
+          <button type="button" id="btnCloudSyncNow" onclick="handleCloudRefreshClick()" class="btn-std btn-primary-outline">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="23 4 23 10 17 10"/>
               <polyline points="1 20 1 14 7 14"/>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
             </svg>
-            <span>Aktualizovat sklad</span>
+            <span>Synchronizovat</span>
           </button>
 
           <button type="button" onclick="openPdfModal()" class="btn-std">
@@ -482,13 +480,12 @@
         <button type="button" id="tab-list" onclick="switchTab('list')" class="tab-btn active text-left sm:text-center">1. Sklad</button>
         <button type="button" id="tab-balance" onclick="switchTab('balance')" class="tab-btn text-left sm:text-center">2. Bilance</button>
         <button type="button" id="tab-calc" onclick="switchTab('calc')" class="tab-btn text-left sm:text-center">3. Kalkulačka kg</button>
-        <button type="button" id="tab-backup" onclick="switchTab('backup')" class="tab-btn text-left sm:text-center">4. Záloha a API</button>
+        <button type="button" id="tab-backup" onclick="switchTab('backup')" class="tab-btn text-left sm:text-center">4. Cloud, PIN a záloha</button>
       </nav>
     </header>
 
     <!-- ZÁLOŽKA 1: SKLAD -->
     <main id="view-list" class="pt-4">
-      <!-- Vyhledávací lišta (jeden čistý řádek filtrů) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 mb-3 no-print">
         <div class="lg:col-span-2">
           <label for="searchInput" class="block text-xs font-medium text-slate-600 mb-1">Hledat profil / rozměr</label>
@@ -543,7 +540,6 @@
         <button type="button" onclick="resetFilters()" class="btn-std btn-sm">Vymazat filtry</button>
       </div>
 
-      <!-- Hlavní skladová tabulka -->
       <div class="tbl-wrap">
         <table class="stock-table">
           <thead>
@@ -641,7 +637,7 @@
       </div>
     </section>
 
-    <!-- ZÁLOŽKA 3: KALKULAČKA KG (Od kraje ke kraji, bez karty vzorců) -->
+    <!-- ZÁLOŽKA 3: KALKULAČKA KG -->
     <section id="view-calc" class="hidden pt-4">
       <div class="w-full border border-slate-200 rounded-lg p-4 sm:p-5 bg-white">
         <h2 class="text-base font-bold text-slate-900 mb-4">Přepočet rozměrů a délky na kg</h2>
@@ -717,15 +713,28 @@
       </div>
     </section>
 
-    <!-- ZÁLOŽKA 4: ZÁLOHA A API -->
+    <!-- ZÁLOŽKA 4: CLOUD, PIN A ZÁLOHA -->
     <section id="view-backup" class="hidden pt-4 space-y-4">
+      <div class="w-full border-2 border-emerald-600/40 rounded-lg p-4 bg-emerald-50/40">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Živá synchronizace s Diskem Google (společný sklad)</h2>
+        <p class="text-xs text-slate-700 mb-3">
+          Aplikace je propojená s vaší Google Tabulkou <strong>RIKVAN - Společný sklad</strong>. Po zadání firemního PINu se každá změna automaticky uloží na Disk Google a projeví se na všech telefonech i PC.
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openCloudPinModal()" class="btn-std btn-primary-outline">Nastavit firemní PIN a jméno</button>
+          <button type="button" onclick="pullFromCloud(true)" class="btn-std">Načíst stav z Disku Google</button>
+          <button type="button" onclick="pushToCloud('Ruční odeslání stavu skladu', true)" class="btn-std">Odeslat aktuální sklad na Disk Google</button>
+        </div>
+        <p id="cloudDetailStatusText" class="mt-2.5 text-xs font-semibold text-slate-800">Stav připojení: —</p>
+      </div>
+
       <div class="w-full border border-slate-200 rounded-lg p-4 bg-white">
-        <h2 class="text-base font-bold text-slate-900 mb-1">Exporty a aktualizace dat skladu</h2>
+        <h2 class="text-base font-bold text-slate-900 mb-1">Exporty a ruční záloha ze souboru</h2>
         <p class="text-xs text-slate-600 mb-3">
           Poslední aktualizace skladu: <strong id="backupLastUpdateText" class="text-slate-900">—</strong>
         </p>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="openSyncModal()" class="btn-std btn-primary-outline">Aktualizovat sklad ze souboru</button>
+          <button type="button" onclick="openSyncModal()" class="btn-std">Načíst / uložit JSON soubor</button>
           <button type="button" onclick="exportCsv()" class="btn-std">Export CSV (Excel)</button>
           <button type="button" onclick="exportJsonBackup()" class="btn-std">Export JSON zálohy</button>
           <button type="button" onclick="restoreDefaultInventory()" class="btn-std">Obnovit výchozí inventuru (25. 11. 2026)</button>
@@ -733,24 +742,12 @@
       </div>
 
       <div class="w-full border border-slate-200 rounded-lg p-4 bg-white">
-        <h2 class="text-base font-bold text-slate-900 mb-1">Výchozí složka pro ukládání na PC (Rikvan sklad)</h2>
-        <p class="text-xs text-slate-600 mb-3">
-          V prohlížeči Chrome/Edge na PC vyberte složku <strong>Rikvan sklad</strong>. Prohlížeč si ji zapamatuje pro ukládání PDF i datových záloh.
-        </p>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="pickPcDirectory()" class="btn-std">Vybrat složku na PC</button>
-          <button type="button" onclick="clearPcDirectory()" class="btn-std">Odpojit složku</button>
-        </div>
-        <p id="pcDirStatusText" class="mt-2 text-xs text-slate-600">Stav složky: Nevybrána</p>
-      </div>
-
-      <div class="w-full border border-slate-200 rounded-lg p-4 bg-white">
         <h2 class="text-base font-bold text-slate-900 mb-1">Gemini API klíč pro skenování dokladů (PDF / JPG)</h2>
         <p class="text-xs text-slate-600 mb-3">
-          V náhledu zde v chatu klíč zadávat nemusíte. Pokud soubor uložíte do PC nebo na GitHub, vložte svůj bezplatný klíč z Google AI Studia.
+          Volitelné: Pokud chcete skenovat dodací listy fotkou nebo PDF, vložte svůj klíč z Google AI Studia.
         </p>
         <div class="flex flex-col sm:flex-row gap-2 max-w-2xl">
-          <input id="apiKeyInput" type="password" placeholder="AIzaSy... (v náhledu nechte prázdné)" class="inp-std" />
+          <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="inp-std" />
           <div class="flex gap-2">
             <button type="button" onclick="saveUserApiKey()" class="btn-std">Uložit klíč</button>
             <button type="button" onclick="clearUserApiKey()" class="btn-std">Smazat</button>
@@ -759,6 +756,35 @@
         <p id="apiKeyStatusText" class="mt-2 text-xs text-slate-600">Stav: Automatický režim</p>
       </div>
     </section>
+  </div>
+
+  <!-- MODAL: NASTAVENÍ FIREMNÍHO PINU PRO DISK GOOGLE -->
+  <div id="cloudPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 no-print">
+    <div class="bg-white border border-slate-300 rounded-xl w-full max-w-md overflow-hidden shadow-xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+        <h2 class="text-base font-bold text-slate-950">Připojení ke společnému skladu (Disk Google)</h2>
+        <button type="button" onclick="closeCloudPinModal()" class="btn-std btn-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-3.5">
+        <p class="text-xs sm:text-sm text-slate-600">
+          Zadejte <strong>firemní PIN</strong> (ten, který jste nastavil v Google Apps Scriptu, výchozí <code>1234</code>). Uloží se do tohoto zařízení a sklad se bude synchronizovat automaticky.
+        </p>
+        <div>
+          <label for="cloudPinInput" class="block text-xs font-semibold text-slate-700 mb-1">Firemní PIN *</label>
+          <input id="cloudPinInput" type="password" inputmode="numeric" placeholder="Např. 1234" class="inp-std text-base font-bold" />
+        </div>
+        <div>
+          <label for="cloudUserNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Jméno / pracoviště (do historie změn)</label>
+          <input id="cloudUserNameInput" type="text" placeholder="Např. Kancelář, Pila, Honza..." class="inp-std" />
+        </div>
+        <div id="cloudPinModalMsg" class="text-xs font-semibold text-slate-700"></div>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onclick="closeCloudPinModal()" class="btn-std">Zrušit</button>
+        <button type="button" id="btnVerifyPinAndLoad" onclick="verifyPinAndSync('PULL')" class="btn-std btn-primary-outline">Ověřit a načíst sklad</button>
+        <button type="button" id="btnVerifyPinAndPush" onclick="verifyPinAndSync('PUSH')" class="btn-std !border-emerald-700 !bg-emerald-600 !text-white hover:!bg-emerald-700">Odeslat tento sklad na Disk</button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL 1: HROMADNÝ RUČNÍ PŘÍJEM / ÚPRAVA POLOŽKY -->
@@ -772,7 +798,6 @@
       <div class="p-3 sm:p-4 overflow-y-auto space-y-4">
         <input type="hidden" id="editItemId" value="" />
 
-        <!-- Společná hlavička dokladu -->
         <div id="manualBatchMetaRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-3 border-b border-slate-200">
           <div>
             <label for="manPurchaseDate" class="block text-xs font-medium text-slate-600 mb-1">Datum nákupu / dodání</label>
@@ -784,7 +809,6 @@
           </div>
         </div>
 
-        <!-- Zadávací záhlaví aktuální položky -->
         <div class="border border-slate-200 rounded-lg p-3 bg-slate-50/60 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -851,7 +875,6 @@
             <div id="manDimFields" class="grid grid-cols-3 gap-2"></div>
           </div>
 
-          <!-- Kusy a délky (plně responzivní pro mobil 9:16 i PC) -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-xs font-medium text-slate-600">Kusy a délky (mm)</span>
@@ -860,7 +883,6 @@
             <div id="manPieceRows" class="space-y-2"></div>
           </div>
 
-          <!-- Živý součet aktuální položky + tlačítko přidat do seznamu níže -->
           <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div id="manCurrentCalcSummary" class="text-xs sm:text-sm text-slate-700 tabular-nums">
               kg/m: <strong>0,00 kg/m</strong> · Kusů: <strong>0 ks</strong> · Délka: <strong>0,00 m</strong> · Hmotnost: <strong>0,0 kg</strong>
@@ -871,7 +893,6 @@
           </div>
         </div>
 
-        <!-- Seznam připravených položek příjmu (od shora dolů) -->
         <div id="manualBatchListSection" class="space-y-2">
           <div class="flex items-center justify-between">
             <div>
@@ -924,7 +945,6 @@
 
       <div class="p-3 sm:p-4 overflow-y-auto space-y-4">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <!-- Výběr více souborů (jediné čisté tlačítko + drag & drop) -->
           <div id="scanDropZone" onclick="document.getElementById('scanFileInput').click()" class="lg:col-span-2 border-2 border-dashed border-slate-300 hover:border-slate-500 rounded-lg p-4 text-center cursor-pointer flex flex-col items-center justify-center bg-slate-50/60">
             <input id="scanFileInput" type="file" accept="image/*,.pdf,application/pdf" multiple onchange="handleScanFilesSelected(this.files)" class="hidden" />
             <div class="text-sm font-semibold text-slate-900 mb-1">Vybrat soubory (PDF / JPG) nebo přetáhnout sem</div>
@@ -943,7 +963,6 @@
           </div>
         </div>
 
-        <!-- Fronta nahraných souborů -->
         <div id="scanQueueBox" class="hidden border border-slate-200 rounded-lg p-3 bg-white space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-800">Připravené soubory (<span id="scanFilesCount">0</span>)</span>
@@ -956,7 +975,6 @@
           <div id="scanStatusMsg" class="text-xs font-medium text-slate-700"></div>
         </div>
 
-        <!-- Kontrola položek před naskladněním -->
         <div>
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-sm font-bold text-slate-900">Kontrola položek před naskladněním</h3>
@@ -1031,11 +1049,11 @@
     </div>
   </div>
 
-  <!-- MODAL 4: AKTUALIZACE SKLADU ZE SOUBORU (PC / TELEFON) -->
+  <!-- MODAL 4: AKTUALIZACE SKLADU ZE SOUBORU -->
   <div id="syncModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-3 no-print">
     <div class="bg-white border border-slate-300 rounded-lg w-full max-w-lg overflow-hidden">
       <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-        <h2 class="text-base font-bold text-slate-900">Aktualizovat sklad ze souboru</h2>
+        <h2 class="text-base font-bold text-slate-900">Ruční import / export souboru zálohy</h2>
         <button type="button" onclick="closeSyncModal()" class="btn-std btn-sm">✕</button>
       </div>
       <div class="p-4 space-y-4">
@@ -1044,7 +1062,7 @@
         </div>
 
         <div class="border border-slate-200 rounded-lg p-3 space-y-2.5">
-          <div class="text-sm font-semibold text-slate-900">1. Načíst aktualizaci do aplikace</div>
+          <div class="text-sm font-semibold text-slate-900">1. Načíst zálohu ze souboru</div>
           <div>
             <label for="syncImportMode" class="block text-xs font-medium text-slate-600 mb-1">Způsob aktualizace</label>
             <select id="syncImportMode" class="inp-std">
@@ -1053,18 +1071,12 @@
             </select>
           </div>
           <input id="syncFileInput" type="file" accept=".json,.csv,application/json,text/csv" onchange="handleSyncFileUpload(this.files[0])" class="hidden" />
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" onclick="document.getElementById('syncFileInput').click()" class="btn-std w-full">Vybrat soubor (JSON / CSV)</button>
-            <button type="button" onclick="loadLatestFromPcDir()" class="btn-std w-full">Načíst ze složky na PC</button>
-          </div>
+          <button type="button" onclick="document.getElementById('syncFileInput').click()" class="btn-std w-full">Vybrat soubor (JSON / CSV)</button>
         </div>
 
         <div class="border border-slate-200 rounded-lg p-3 space-y-2.5">
-          <div class="text-sm font-semibold text-slate-900">2. Uložit data pro druhé zařízení</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" onclick="saveDataToPcDir()" class="btn-std w-full">Uložit do složky na PC</button>
-            <button type="button" onclick="shareDataForMobile()" class="btn-std w-full">Sdílet / Google Disk</button>
-          </div>
+          <div class="text-sm font-semibold text-slate-900">2. Stáhnout soubor zálohy</div>
+          <button type="button" onclick="exportJsonBackup()" class="btn-std w-full">Stáhnout Rikvan_sklad_data.json</button>
         </div>
 
         <div id="syncStatusMsg" class="text-xs font-medium text-slate-700"></div>
@@ -1110,24 +1122,12 @@
         </div>
 
         <div class="space-y-2 pt-1">
-          <!-- Náhled tisku před tiskem -->
           <button type="button" onclick="openPrintPreview()" class="btn-std btn-primary-outline w-full">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 6 2 18 2 18 9"/>
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-              <rect x="6" y="14" width="12" height="8"/>
-            </svg>
             <span>Náhled tisku A4 / Vytisknout</span>
           </button>
-
-          <button type="button" onclick="handlePdfAction('pc_folder')" class="btn-std w-full">
-            Uložit PDF do složky na PC
-          </button>
-
           <button type="button" onclick="handlePdfAction('gdrive')" class="btn-std w-full">
-            Uložit PDF na Google Disk
+            Sdílet PDF
           </button>
-
           <button type="button" onclick="handlePdfAction('download')" class="btn-std w-full">
             Stáhnout PDF
           </button>
@@ -1138,10 +1138,9 @@
     </div>
   </div>
 
-  <!-- MODAL 6: NÁHLED TISKU A4 PŘED SAMOTNÝM TISKEM -->
+  <!-- MODAL 6: NÁHLED TISKU A4 -->
   <div id="printPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex flex-col">
     <div id="printPreviewBox" class="w-full h-full flex flex-col bg-slate-200 overflow-hidden">
-      <!-- Horní lišta náhledu -->
       <div id="printPreviewToolbar" class="bg-white border-b border-slate-300 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
           <span class="text-sm sm:text-base font-bold text-slate-900">Náhled tisku A4</span>
@@ -1161,11 +1160,6 @@
           </select>
 
           <button type="button" onclick="triggerNativePrintFromPreview()" class="btn-std btn-primary-outline !h-9">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 6 2 18 2 18 9"/>
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-              <rect x="6" y="14" width="12" height="8"/>
-            </svg>
             <span>Vytisknout</span>
           </button>
 
@@ -1179,7 +1173,6 @@
         </div>
       </div>
 
-      <!-- Plocha listu A4 -->
       <div id="printPreviewBody" class="flex-1 overflow-y-auto p-3 sm:p-6">
         <div id="printPreviewSheet" class="a4-paper-sheet landscape"></div>
       </div>
@@ -1189,21 +1182,17 @@
   <!-- MODAL 7: KONTROLNÍ NÁHLED ZBYTKŮ Z PILY (ŘEZNÝ PLÁN JSON) -->
   <div id="sawRemnantsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4 no-print">
     <div class="bg-white border border-slate-300 rounded-xl w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden shadow-xl">
-      <!-- Hlavička modálního okna -->
       <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50">
         <h2 class="text-lg sm:text-xl font-bold text-slate-950">Kontrolní náhled zbytků z pily</h2>
         <button type="button" onclick="closeSawRemnantsModal()" class="btn-std btn-sm !text-base" aria-label="Zavřít">✕</button>
       </div>
 
-      <!-- Obsah náhledu -->
       <div class="p-4 sm:p-6 overflow-y-auto space-y-4">
-        <!-- Červené varování při duplicitním exportId -->
         <div id="sawDuplicateWarning" class="hidden bg-red-50 border-2 border-red-600 text-red-900 rounded-lg p-3.5 sm:p-4 text-base sm:text-lg font-bold flex items-start sm:items-center gap-3">
           <span class="text-xl shrink-0" aria-hidden="true">⚠️</span>
           <span id="sawDuplicateWarningText"></span>
         </div>
 
-        <!-- Souhrnné údaje ze zakázky (velké čitelné písmo) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 border border-slate-200 rounded-lg p-3.5 sm:p-4 bg-white">
           <div>
             <div class="text-xs sm:text-sm font-medium text-slate-500">Název zakázky</div>
@@ -1219,7 +1208,6 @@
           </div>
         </div>
 
-        <!-- Tabulka načtených zbytků -->
         <div class="tbl-wrap">
           <table class="stock-table !text-base">
             <thead>
@@ -1239,7 +1227,6 @@
         </div>
       </div>
 
-      <!-- Spodní lišta s akcemi -->
       <div class="px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div id="sawRemnantsFooterSummary" class="text-sm sm:text-base font-semibold text-slate-800 tabular-nums">
           Vybráno k uložení: 0 položek · 0 ks · 0,0 kg
@@ -1257,12 +1244,18 @@
   </div>
 
   <script>
+    // =========================================================================
+    // NAPOJENÍ NA VAŠI TABULKU NA DISKU GOOGLE (Google Apps Script)
+    // =========================================================================
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxmanhh_aNM_JfbD5JCX9kiETUfBydD5KfN3LFPu9MuvDFdkEZ-3g-57qbAqIAcMVrMUA/exec';
+    const CLOUD_PIN_KEY = 'rikvan_sklad_cloud_pin_v1';
+    const CLOUD_USER_KEY = 'rikvan_sklad_cloud_user_v1';
+    const CLOUD_VERSION_KEY = 'rikvan_sklad_cloud_ver_v1';
+
     const STORAGE_KEY = 'rikvan_sklad_v2';
     const META_KEY = 'rikvan_sklad_meta_v2';
     const API_KEY_STORAGE = 'rikvan_gemini_api_key';
     const PROCESSED_SAW_EXPORTS_KEY = 'rikvan_processed_saw_exports_v1';
-    const IDB_NAME = 'rikvan_sklad_fs_db';
-    const IDB_STORE = 'handles';
     const apiKey = "";
 
     const CATEGORY_ORDER = [
@@ -1303,7 +1296,6 @@
     };
 
     const DEFAULT_INVENTORY = [
-      // JEKLY (14)
       { id: 'inv-1', category: 'Jekly', calcType: 'rhs_10210', name: 'Jekl bezešvý 120×120×8', dim1: 120, dim2: 120, dim3: 8, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 2048 }] },
       { id: 'inv-2', category: 'Jekly', calcType: 'rhs_10210', name: 'Jekl bezešvý 200×150×10', dim1: 200, dim2: 150, dim3: 10, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 2500 }] },
       { id: 'inv-3', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 100×100×8', dim1: 100, dim2: 100, dim3: 8, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
@@ -1318,8 +1310,6 @@
       { id: 'inv-12', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 100×50×4', dim1: 100, dim2: 50, dim3: 4, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
       { id: 'inv-13', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 120×60×4', dim1: 120, dim2: 60, dim3: 4, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
       { id: 'inv-14', category: 'Jekly', calcType: 'rhs_10219', name: 'Jekl svařovaný 200×120×8', dim1: 200, dim2: 120, dim3: 8, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 5000 }] },
-
-      // NOSNÍKY HEA / HEB / I / IPE (22)
       { id: 'inv-15', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 100', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 100', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
       { id: 'inv-16', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
       { id: 'inv-17', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'HEA 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'HEA 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
@@ -1342,8 +1332,6 @@
       { id: 'inv-34', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'IPE 200', dim1: 0, dim2: 0, dim3: 0, enProfile: 'IPE 200', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 12000 }] },
       { id: 'inv-35', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'I 120', dim1: 0, dim2: 0, dim3: 0, enProfile: 'I 120', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
       { id: 'inv-36', category: 'Nosníky HEA/HEB/I/IPE', calcType: 'en_profile', name: 'I 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'I 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
-
-      // PROFILY U / UPE (17)
       { id: 'inv-37', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 50', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 50', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
       { id: 'inv-38', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 65', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 65', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
       { id: 'inv-39', category: 'Profily U / UPE', calcType: 'en_profile', name: 'U 80', dim1: 0, dim2: 0, dim3: 0, enProfile: 'U 80', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
@@ -1361,8 +1349,6 @@
       { id: 'inv-51', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 140', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 140', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
       { id: 'inv-52', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 160', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 160', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
       { id: 'inv-53', category: 'Profily U / UPE', calcType: 'en_profile', name: 'UPE 200', dim1: 0, dim2: 0, dim3: 0, enProfile: 'UPE 200', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
-
-      // PROFILY L (10)
       { id: 'inv-54', category: 'Profily L', calcType: 'en_profile', name: 'L 50×50×5', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 50×50×5', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 26, lengthMm: 6000 }] },
       { id: 'inv-55', category: 'Profily L', calcType: 'en_profile', name: 'L 60×60×6', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 60×60×6', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 12000 }] },
       { id: 'inv-56', category: 'Profily L', calcType: 'en_profile', name: 'L 60×60×8', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 60×60×8', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
@@ -1373,8 +1359,6 @@
       { id: 'inv-61', category: 'Profily L', calcType: 'en_profile', name: 'L 110×110×10', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 110×110×10', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 7000 }, { pieces: 1, lengthMm: 5000 }] },
       { id: 'inv-62', category: 'Profily L', calcType: 'en_profile', name: 'L 200×100×15', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 200×100×15', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 2000 }] },
       { id: 'inv-63', category: 'Profily L', calcType: 'en_profile', name: 'L 150×5', dim1: 0, dim2: 0, dim3: 0, enProfile: 'L 150×5', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3800 }] },
-
-      // PLOCHÁ OCEL (18)
       { id: 'inv-64', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 20×5', dim1: 20, dim2: 5, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
       { id: 'inv-65', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 30×5', dim1: 30, dim2: 5, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 5, lengthMm: 6000 }] },
       { id: 'inv-66', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 30×10', dim1: 30, dim2: 10, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
@@ -1393,8 +1377,6 @@
       { id: 'inv-79', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 100×15', dim1: 100, dim2: 15, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
       { id: 'inv-80', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 120×10', dim1: 120, dim2: 10, dim3: 0, enProfile: '', grade: 'Corten', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
       { id: 'inv-81', category: 'Plochá ocel', calcType: 'flat', name: 'Plochá ocel 60×8 (Nerez)', dim1: 60, dim2: 8, dim3: 0, enProfile: '', grade: '1.4301', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
-
-      // TRUBKY (12)
       { id: 'inv-82', category: 'Trubky', calcType: 'tube', name: 'Trubka 33,7×3,2', dim1: 33.7, dim2: 3.2, dim3: 0, enProfile: '', grade: 'P265GH', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
       { id: 'inv-83', category: 'Trubky', calcType: 'tube', name: 'Trubka 42,4×3,2', dim1: 42.4, dim2: 3.2, dim3: 0, enProfile: '', grade: 'P265GH', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
       { id: 'inv-84', category: 'Trubky', calcType: 'tube', name: 'Trubka 48,3×3,2', dim1: 48.3, dim2: 3.2, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 5, lengthMm: 6000 }] },
@@ -1407,8 +1389,6 @@
       { id: 'inv-91', category: 'Trubky', calcType: 'tube', name: 'Trubka 168,3×5', dim1: 168.3, dim2: 5, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
       { id: 'inv-92', category: 'Trubky', calcType: 'tube', name: 'Trubka 60,3×2 (Nerez)', dim1: 60.3, dim2: 2, dim3: 0, enProfile: '', grade: '1.4301', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
       { id: 'inv-93', category: 'Trubky', calcType: 'tube', name: 'Trubka 88,9×3 (Nerez)', dim1: 88.9, dim2: 3, dim3: 0, enProfile: '', grade: '1.4571', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
-
-      // KRUHOVÁ OCEL (10)
       { id: 'inv-94', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 12', dim1: 12, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 6, lengthMm: 6000 }] },
       { id: 'inv-95', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 16', dim1: 16, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 5, lengthMm: 6000 }] },
       { id: 'inv-96', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 20', dim1: 20, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
@@ -1419,31 +1399,222 @@
       { id: 'inv-101', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 60', dim1: 60, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 6000 }] },
       { id: 'inv-102', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 80', dim1: 80, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3000 }] },
       { id: 'inv-103', category: 'Kruhová ocel', calcType: 'round', name: 'Kruhová ocel Ø 20 (Nerez)', dim1: 20, dim2: 0, dim3: 0, enProfile: '', grade: '1.4301', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
-
-      // ČTVERCOVÁ OCEL (5)
       { id: 'inv-104', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 12×12', dim1: 12, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 4, lengthMm: 6000 }] },
       { id: 'inv-105', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 16×16', dim1: 16, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
       { id: 'inv-106', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 20×20', dim1: 20, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 3, lengthMm: 6000 }] },
       { id: 'inv-107', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 25×25', dim1: 25, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
       { id: 'inv-108', category: 'Čtvercová ocel', calcType: 'square', name: 'Čtvercová ocel 30×30', dim1: 30, dim2: 0, dim3: 0, enProfile: '', grade: 'S355', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 6000 }] },
-
-      // ŠESTIHRANNÁ OCEL (3)
       { id: 'inv-109', category: 'Šestihranná ocel', calcType: 'hex', name: 'Šestihran 17', dim1: 17, dim2: 0, dim3: 0, enProfile: '', grade: 'S235', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 3000 }] },
       { id: 'inv-110', category: 'Šestihranná ocel', calcType: 'hex', name: 'Šestihran 24', dim1: 24, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 2, lengthMm: 3000 }] },
       { id: 'inv-111', category: 'Šestihranná ocel', calcType: 'hex', name: 'Šestihran 30', dim1: 30, dim2: 0, dim3: 0, enProfile: '', grade: 'C45', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 3000 }] },
-
-      // OSTATNÍ (1)
       { id: 'inv-112', category: 'Ostatní', calcType: 'fixed', name: 'Ocelová drť', dim1: 0, dim2: 0, dim3: 0, fixedWeightKg: 450, enProfile: '', grade: 'Abrazivo', purchaseDate: '2026-11-25', addedDate: '2026-11-25', items: [{ pieces: 1, lengthMm: 0 }] }
     ];
 
     let stockData = [];
     let stockMeta = { updatedAt: '25. 11. 2026 07:02', source: 'Výchozí inventura' };
+    let cloudVersion = Number(localStorage.getItem(CLOUD_VERSION_KEY)) || 0;
     let manualQueue = [];
     let scanQueue = [];
     let scannedResults = [];
     let sawImportState = null;
-    let pcDirectoryHandle = null;
     let bannerTimeout = null;
+
+    /* =========================================================================
+       FUNKCE PRO ŽIVOU SYNCHRONIZACI S DISKEM GOOGLE
+       ========================================================================= */
+    function getCloudPin() {
+      return (localStorage.getItem(CLOUD_PIN_KEY) || '').trim();
+    }
+    function getCloudUser() {
+      return (localStorage.getItem(CLOUD_USER_KEY) || 'Dílna').trim();
+    }
+    function setCloudIndicator(state, text) {
+      const dot = document.getElementById('cloudStatusDot');
+      const lbl = document.getElementById('cloudStatusText');
+      const detail = document.getElementById('cloudDetailStatusText');
+      if (lbl) lbl.textContent = text;
+      if (detail) detail.textContent = `Stav připojení: ${text} (verze dat: ${cloudVersion})`;
+      if (!dot) return;
+
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        state === 'ok' ? 'bg-emerald-600' :
+        state === 'syncing' ? 'bg-blue-600 animate-pulse' :
+        state === 'error' ? 'bg-red-600' : 'bg-amber-500'
+      );
+    }
+
+    function openCloudPinModal() {
+      document.getElementById('cloudPinInput').value = getCloudPin();
+      document.getElementById('cloudUserNameInput').value = localStorage.getItem(CLOUD_USER_KEY) || '';
+      document.getElementById('cloudPinModalMsg').textContent = '';
+      document.getElementById('cloudPinModal').classList.remove('hidden');
+    }
+
+    function closeCloudPinModal() {
+      document.getElementById('cloudPinModal').classList.add('hidden');
+    }
+
+    function handleCloudRefreshClick() {
+      if (!getCloudPin()) {
+        openCloudPinModal();
+      } else {
+        pullFromCloud(true);
+      }
+    }
+
+    async function verifyPinAndSync(mode) {
+      const pinVal = document.getElementById('cloudPinInput').value.trim();
+      const userVal = document.getElementById('cloudUserNameInput').value.trim() || 'Dílna';
+      const msgEl = document.getElementById('cloudPinModalMsg');
+
+      if (!pinVal) {
+        msgEl.textContent = 'Zadejte prosím firemní PIN.';
+        msgEl.className = 'text-xs font-semibold text-red-700';
+        return;
+      }
+
+      localStorage.setItem(CLOUD_PIN_KEY, pinVal);
+      localStorage.setItem(CLOUD_USER_KEY, userVal);
+      msgEl.textContent = 'Spojuji se s Diskem Google...';
+      msgEl.className = 'text-xs font-semibold text-slate-700';
+
+      if (mode === 'PUSH') {
+        const ok = await pushToCloud('Počáteční nahrání skladu', true);
+        if (ok) closeCloudPinModal();
+        else {
+          msgEl.textContent = 'Nepodařilo se uložit – zkontrolujte PIN nebo připojení.';
+          msgEl.className = 'text-xs font-semibold text-red-700';
+        }
+      } else {
+        const ok = await pullFromCloud(true, true);
+        if (ok) closeCloudPinModal();
+        else {
+          msgEl.textContent = 'Neplatný PIN nebo chyba spojení s Diskem Google.';
+          msgEl.className = 'text-xs font-semibold text-red-700';
+        }
+      }
+    }
+
+    async function pullFromCloud(showNotification = false, allowPushIfEmpty = false) {
+      const pin = getCloudPin();
+      if (!pin) {
+        setCloudIndicator('warn', 'Disk Google: Klikněte pro zadání PINu');
+        return false;
+      }
+
+      setCloudIndicator('syncing', 'Disk Google: Načítám...');
+      try {
+        const url = `${GOOGLE_SCRIPT_URL}?pin=${encodeURIComponent(pin)}&_t=${Date.now()}`;
+        const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const json = await resp.json();
+
+        if (!json.ok) {
+          setCloudIndicator('error', `Disk Google: ${json.error || 'Chyba'}`);
+          if (showNotification) showAppBanner('error', json.error || 'Chyba při načítání z Disku Google.');
+          return false;
+        }
+
+        // Pokud je tabulka na Disku Google zatím úplně prázdná (verze 0), nabídneme nahrání
+        if (!json.data || !Array.isArray(json.data.stockData) || json.data.stockData.length === 0) {
+          cloudVersion = Number(json.version) || 0;
+          localStorage.setItem(CLOUD_VERSION_KEY, String(cloudVersion));
+          setCloudIndicator('ok', 'Disk Google: Připojeno (tabulka je zatím prázdná)');
+          if (allowPushIfEmpty) {
+            await pushToCloud('První uložení inventury na Disk', true);
+          } else if (showNotification) {
+            showAppBanner('success', 'Spojení s Diskem Google funguje! Tabulka je zatím prázdná — jakákoliv změna (nebo tlačítko Odeslat sklad) ji naplní.');
+          }
+          return true;
+        }
+
+        stockData = json.data.stockData;
+        cloudVersion = Number(json.version || json.data.version) || 1;
+        localStorage.setItem(CLOUD_VERSION_KEY, String(cloudVersion));
+
+        if (Array.isArray(json.data.processedExports)) {
+          localStorage.setItem(PROCESSED_SAW_EXPORTS_KEY, JSON.stringify(json.data.processedExports));
+        }
+
+        const updatedLabel = json.data.updatedAt ? formatPlanDateTimeCZ(json.data.updatedAt) : fmtNowCZ();
+        const byLabel = json.data.updatedBy ? ` · ${json.data.updatedBy}` : '';
+        stockMeta = {
+          updatedAt: updatedLabel,
+          source: `Disk Google${byLabel}`
+        };
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stockData));
+        localStorage.setItem(META_KEY, JSON.stringify(stockMeta));
+
+        renderLastUpdateDisplay();
+        populateFilterDropdowns();
+        renderStockTable();
+        renderBalanceView();
+
+        setCloudIndicator('ok', `Disk Google: Aktuální (v${cloudVersion})`);
+        if (showNotification) {
+          showAppBanner('success', `Sklad byl úspěšně aktualizován z Disku Google (${stockData.length} položek).`);
+        }
+        return true;
+      } catch (err) {
+        setCloudIndicator('error', 'Disk Google: Offline / chyba sítě');
+        if (showNotification) showAppBanner('error', `Nepodařilo se spojit s Diskem Google: ${err.message}`);
+        return false;
+      }
+    }
+
+    async function pushToCloud(actionNote = 'Aktualizace skladu', force = false) {
+      const pin = getCloudPin();
+      if (!pin) {
+        setCloudIndicator('warn', 'Uloženo jen v mobilu (zadejte PIN pro Disk Google)');
+        return false;
+      }
+
+      setCloudIndicator('syncing', 'Disk Google: Ukládám...');
+      try {
+        const body = {
+          pin: pin,
+          updatedBy: getCloudUser(),
+          actionNote: actionNote,
+          expectedVersion: force ? null : cloudVersion,
+          force: force,
+          stockData: stockData,
+          processedExports: getProcessedSawExports()
+        };
+
+        // text/plain zabrání CORS preflight dotazu, Apps Script ho v e.postData.contents přečte bez problémů
+        const resp = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+
+        const json = await resp.json();
+        if (!json.ok) {
+          if (json.conflict) {
+            setCloudIndicator('error', 'Disk Google: Někdo jiný mezitím sklad upravil');
+            showAppBanner('error', 'Pozor: Jiný kolega mezitím sklad změnil. Klikněte na „Synchronizovat“ pro načtení jeho změn.');
+          } else {
+            setCloudIndicator('error', `Disk Google: ${json.error || 'Chyba zápisu'}`);
+            showAppBanner('error', json.error || 'Chyba při ukládání na Disk Google.');
+          }
+          return false;
+        }
+
+        cloudVersion = Number(json.version) || (cloudVersion + 1);
+        localStorage.setItem(CLOUD_VERSION_KEY, String(cloudVersion));
+        setCloudIndicator('ok', `Disk Google: Uloženo (v${cloudVersion})`);
+        return true;
+      } catch (err) {
+        setCloudIndicator('error', 'Disk Google: Chyba odesílání');
+        showAppBanner('error', `Změna se uložila do zařízení, ale neodeslala na Disk Google: ${err.message}`);
+        return false;
+      }
+    }
+
+    /* =========================================================================
+       ZÁKLADNÍ POMOCNÉ FUNKCE
+       ========================================================================= */
     function fmtNum(val, dec = 2) {
       const n = Number(val) || 0;
       return n.toLocaleString('cs-CZ', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -1493,7 +1664,6 @@
         .replace(/\s+/g, '');
     }
 
-    /* Barevné skupiny jakostí */
     function getGradeGroup(grade) {
       const g = String(grade || '').trim().toLowerCase();
       if (!g) return 'neutral';
@@ -1515,7 +1685,6 @@
       return { fill: '#f8fafc', text: '#334155' };
     }
 
-    /* Výpočty hmotností a rozměrů */
     function getDensityByGrade(grade) {
       const g = String(grade || '').toLowerCase();
       if (g.includes('1.4571') || g.includes('1.4404') || g.includes('316')) return 8.00;
@@ -1538,18 +1707,10 @@
       const d2 = Number(item.dim2) || 0;
       const d3 = Number(item.dim3) || 0;
 
-      if (item.calcType === 'flat') {
-        return (d1 * d2 * rho) / 1000;
-      }
-      if (item.calcType === 'round') {
-        return (Math.PI * d1 * d1 / 4 * rho) / 1000;
-      }
-      if (item.calcType === 'square') {
-        return (d1 * d1 * rho) / 1000;
-      }
-      if (item.calcType === 'hex') {
-        return ((Math.sqrt(3) / 2) * d1 * d1 * rho) / 1000;
-      }
+      if (item.calcType === 'flat') return (d1 * d2 * rho) / 1000;
+      if (item.calcType === 'round') return (Math.PI * d1 * d1 / 4 * rho) / 1000;
+      if (item.calcType === 'square') return (d1 * d1 * rho) / 1000;
+      if (item.calcType === 'hex') return ((Math.sqrt(3) / 2) * d1 * d1 * rho) / 1000;
       if (item.calcType === 'tube') {
         if (d1 <= 0 || d2 <= 0 || d2 >= d1 / 2) return 0;
         return (Math.PI * (d1 - d2) * d2 * rho) / 1000;
@@ -1557,8 +1718,7 @@
       if (item.calcType === 'rhs_10210') {
         const h = d1, b = d2, t = d3;
         if (h <= 0 || b <= 0 || t <= 0) return 0;
-        const ro = 1.5 * t;
-        const ri = 1.0 * t;
+        const ro = 1.5 * t, ri = 1.0 * t;
         const area = 2 * t * (h + b - 2 * t) - (4 - Math.PI) * (ro * ro - ri * ri);
         return Math.max(0, area * rho / 1000);
       }
@@ -1598,7 +1758,6 @@
       return list.map(r => `${fmtInt(r.pieces)}× ${fmtInt(r.lengthMm)} mm`).join(', ');
     }
 
-    /* Ukládání a načítání dat */
     function loadStockData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1654,22 +1813,18 @@
       populateFilterDropdowns();
       renderStockTable();
       renderBalanceView();
+
+      // Automatické odeslání změny na Disk Google
+      pushToCloud(sourceLabel, false);
     }
 
     function restoreDefaultInventory() {
       if (!confirm('Opravdu chcete obnovit výchozí inventuru k 25. 11. 2026?')) return;
       stockData = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
-      stockMeta = { updatedAt: '25. 11. 2026 07:02', source: 'Výchozí inventura' };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(stockData));
-      localStorage.setItem(META_KEY, JSON.stringify(stockMeta));
-      renderLastUpdateDisplay();
-      populateFilterDropdowns();
-      renderStockTable();
-      renderBalanceView();
+      saveStockData('Výchozí inventura');
       alert('Výchozí inventura byla obnovena.');
     }
 
-    /* Záložky */
     function switchTab(tabName) {
       const tabs = ['list', 'balance', 'calc', 'backup'];
       tabs.forEach(t => {
@@ -1681,7 +1836,6 @@
       if (tabName === 'balance') renderBalanceView();
     }
 
-    /* Dynamické naplnění filtrů */
     function populateFilterDropdowns() {
       const gradeSel = document.getElementById('filterGrade');
       const dateSel = document.getElementById('filterPurchaseDate');
@@ -1760,7 +1914,6 @@
       renderStockTable();
     }
 
-    /* Vykreslení hlavní tabulky skladu */
     function renderStockTable() {
       const tbody = document.getElementById('stockTableBody');
       if (!tbody) return;
@@ -1787,10 +1940,7 @@
       }
 
       let html = '';
-      let sumItems = 0;
-      let sumPieces = 0;
-      let sumMeters = 0;
-      let sumKg = 0;
+      let sumItems = 0, sumPieces = 0, sumMeters = 0, sumKg = 0;
 
       const categoriesToShow = [...CATEGORY_ORDER];
       filtered.forEach(it => {
@@ -1862,7 +2012,7 @@
       if (!item) return;
       if (!confirm(`Odstranit ze skladu položku „${item.name}“?`)) return;
       stockData = stockData.filter(i => i.id !== id);
-      saveStockData('Odstranění položky');
+      saveStockData(`Odstranění: ${item.name}`);
     }
 
     /* ZÁLOŽKA 2: BILANCE */
@@ -1878,37 +2028,22 @@
     function renderBalanceView() {
       const items = getBalanceItems();
       let gItems = 0, gPcs = 0, gLen = 0, gKg = 0;
-
-      const byCat = {};
-      const byGrade = {};
-      const byDate = {};
+      const byCat = {}, byGrade = {}, byDate = {};
 
       items.forEach(item => {
         const st = computeItemStats(item);
-        gItems += 1;
-        gPcs += st.totalPieces;
-        gLen += st.totalMeters;
-        gKg += st.totalKg;
+        gItems += 1; gPcs += st.totalPieces; gLen += st.totalMeters; gKg += st.totalKg;
 
         if (!byCat[item.category]) byCat[item.category] = { items: 0, pcs: 0, len: 0, kg: 0 };
-        byCat[item.category].items += 1;
-        byCat[item.category].pcs += st.totalPieces;
-        byCat[item.category].len += st.totalMeters;
-        byCat[item.category].kg += st.totalKg;
+        byCat[item.category].items += 1; byCat[item.category].pcs += st.totalPieces; byCat[item.category].len += st.totalMeters; byCat[item.category].kg += st.totalKg;
 
         const gr = item.grade || 'Neuvedeno';
         if (!byGrade[gr]) byGrade[gr] = { items: 0, pcs: 0, len: 0, kg: 0 };
-        byGrade[gr].items += 1;
-        byGrade[gr].pcs += st.totalPieces;
-        byGrade[gr].len += st.totalMeters;
-        byGrade[gr].kg += st.totalKg;
+        byGrade[gr].items += 1; byGrade[gr].pcs += st.totalPieces; byGrade[gr].len += st.totalMeters; byGrade[gr].kg += st.totalKg;
 
         const dt = item.purchaseDate || 'Neuvedeno';
         if (!byDate[dt]) byDate[dt] = { items: 0, pcs: 0, len: 0, kg: 0 };
-        byDate[dt].items += 1;
-        byDate[dt].pcs += st.totalPieces;
-        byDate[dt].len += st.totalMeters;
-        byDate[dt].kg += st.totalKg;
+        byDate[dt].items += 1; byDate[dt].pcs += st.totalPieces; byDate[dt].len += st.totalMeters; byDate[dt].kg += st.totalKg;
       });
 
       const summaryEl = document.getElementById('balanceGrandSummary');
@@ -1983,69 +2118,27 @@
       if (type === 'en_profile') {
         box.className = 'grid grid-cols-1 gap-3.5 mb-3.5';
         const opts = Object.keys(EN_PROFILES_KGM).map(k => `<option value="${k}">${k} (${fmtNum(EN_PROFILES_KGM[k], 2)} kg/m)</option>`).join('');
-        box.innerHTML = `
-          <div>
-            <label for="calcEnProfile" class="block text-xs font-medium text-slate-600 mb-1">Normový profil EN</label>
-            <select id="calcEnProfile" onchange="recalcWeight()" class="inp-std">${opts}</select>
-          </div>
-        `;
+        box.innerHTML = `<div><label for="calcEnProfile" class="block text-xs font-medium text-slate-600 mb-1">Normový profil EN</label><select id="calcEnProfile" onchange="recalcWeight()" class="inp-std">${opts}</select></div>`;
       } else if (type === 'flat') {
         box.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5';
-        box.innerHTML = `
-          <div>
-            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Šířka b (mm)</label>
-            <input id="calcD1" type="number" min="0.1" step="0.1" value="50" oninput="recalcWeight()" class="inp-std" />
-          </div>
-          <div>
-            <label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Tloušťka t (mm)</label>
-            <input id="calcD2" type="number" min="0.1" step="0.1" value="10" oninput="recalcWeight()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Šířka b (mm)</label><input id="calcD1" type="number" min="0.1" step="0.1" value="50" oninput="recalcWeight()" class="inp-std" /></div><div><label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Tloušťka t (mm)</label><input id="calcD2" type="number" min="0.1" step="0.1" value="10" oninput="recalcWeight()" class="inp-std" /></div>`;
       } else if (type === 'tube') {
         box.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5';
-        box.innerHTML = `
-          <div>
-            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Vnější průměr D (mm)</label>
-            <input id="calcD1" type="number" min="1" step="0.1" value="60.3" oninput="recalcWeight()" class="inp-std" />
-          </div>
-          <div>
-            <label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Tloušťka stěny t (mm)</label>
-            <input id="calcD2" type="number" min="0.1" step="0.1" value="3.6" oninput="recalcWeight()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Vnější průměr D (mm)</label><input id="calcD1" type="number" min="1" step="0.1" value="60.3" oninput="recalcWeight()" class="inp-std" /></div><div><label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Tloušťka stěny t (mm)</label><input id="calcD2" type="number" min="0.1" step="0.1" value="3.6" oninput="recalcWeight()" class="inp-std" /></div>`;
       } else if (type === 'rhs_10210' || type === 'rhs_10219') {
         box.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-3.5';
-        box.innerHTML = `
-          <div>
-            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Výška h (mm)</label>
-            <input id="calcD1" type="number" min="1" step="0.1" value="80" oninput="recalcWeight()" class="inp-std" />
-          </div>
-          <div>
-            <label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Šířka b (mm)</label>
-            <input id="calcD2" type="number" min="1" step="0.1" value="80" oninput="recalcWeight()" class="inp-std" />
-          </div>
-          <div>
-            <label for="calcD3" class="block text-xs font-medium text-slate-600 mb-1">Stěna t (mm)</label>
-            <input id="calcD3" type="number" min="0.5" step="0.1" value="4" oninput="recalcWeight()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">Výška h (mm)</label><input id="calcD1" type="number" min="1" step="0.1" value="80" oninput="recalcWeight()" class="inp-std" /></div><div><label for="calcD2" class="block text-xs font-medium text-slate-600 mb-1">Šířka b (mm)</label><input id="calcD2" type="number" min="1" step="0.1" value="80" oninput="recalcWeight()" class="inp-std" /></div><div><label for="calcD3" class="block text-xs font-medium text-slate-600 mb-1">Stěna t (mm)</label><input id="calcD3" type="number" min="0.5" step="0.1" value="4" oninput="recalcWeight()" class="inp-std" /></div>`;
       } else {
         box.className = 'grid grid-cols-1 gap-3.5 mb-3.5';
         const lbl = type === 'round' ? 'Průměr d (mm)' : type === 'square' ? 'Strana a (mm)' : 'Rozměr klíče s (mm)';
-        box.innerHTML = `
-          <div>
-            <label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">${lbl}</label>
-            <input id="calcD1" type="number" min="1" step="0.1" value="30" oninput="recalcWeight()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label for="calcD1" class="block text-xs font-medium text-slate-600 mb-1">${lbl}</label><input id="calcD1" type="number" min="1" step="0.1" value="30" oninput="recalcWeight()" class="inp-std" /></div>`;
       }
       recalcWeight();
     }
 
     function recalcWeight() {
       const type = document.getElementById('calcType').value;
-      const matVal = document.getElementById('calcMaterial').value;
-      const [, grade] = matVal.split('|');
+      const [, grade] = document.getElementById('calcMaterial').value.split('|');
       const d1 = Number(document.getElementById('calcD1')?.value) || 0;
       const d2 = Number(document.getElementById('calcD2')?.value) || 0;
       const d3 = Number(document.getElementById('calcD3')?.value) || 0;
@@ -2074,8 +2167,7 @@
       const pcs = Math.max(1, Number(document.getElementById('calcPieces').value) || 1);
       const lenMm = Math.max(1, Number(document.getElementById('calcLengthMm').value) || 6000);
 
-      let cat = 'Ostatní';
-      let name = '';
+      let cat = 'Ostatní', name = '';
       if (type === 'flat') { cat = 'Plochá ocel'; name = `Plochá ocel ${d1}×${d2}`; }
       else if (type === 'round') { cat = 'Kruhová ocel'; name = `Kruhová ocel Ø ${d1}`; }
       else if (type === 'square') { cat = 'Čtvercová ocel'; name = `Čtvercová ocel ${d1}×${d1}`; }
@@ -2106,7 +2198,7 @@
       recalcManualHeaderSummary();
     }
 
-    /* MODAL 1: RUČNÍ PŘÍJEM (HROMADNÝ OD SHORA DOLŮ) */
+    /* MODAL 1: RUČNÍ PŘÍJEM */
     function openManualModal() {
       document.getElementById('editItemId').value = '';
       document.getElementById('manualModalTitle').textContent = 'Ruční příjem materiálu';
@@ -2248,62 +2340,25 @@
         else if (cat === 'Nosníky HEA/HEB/I/IPE') keys = keys.filter(k => k.startsWith('H') || k.startsWith('I'));
 
         const opts = keys.map(k => `<option value="${k}">${k} (${fmtNum(EN_PROFILES_KGM[k], 2)} kg/m)</option>`).join('');
-        box.innerHTML = `
-          <div>
-            <label for="manEnProfile" class="block text-xs font-medium text-slate-600 mb-1">Normový profil EN</label>
-            <select id="manEnProfile" onchange="handleManualEnProfileChange()" class="inp-std">${opts}</select>
-          </div>
-        `;
+        box.innerHTML = `<div><label for="manEnProfile" class="block text-xs font-medium text-slate-600 mb-1">Normový profil EN</label><select id="manEnProfile" onchange="handleManualEnProfileChange()" class="inp-std">${opts}</select></div>`;
         if (!document.getElementById('manName').value && keys.length) {
           document.getElementById('manName').value = keys[0];
         }
       } else if (type === 'fixed') {
         box.className = 'grid grid-cols-1 gap-2';
-        box.innerHTML = `
-          <div>
-            <label for="manFixedKg" class="block text-xs font-medium text-slate-600 mb-1">Pevná hmotnost (kg)</label>
-            <input id="manFixedKg" type="number" min="0.1" step="0.1" value="100" oninput="recalcManualHeaderSummary()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label for="manFixedKg" class="block text-xs font-medium text-slate-600 mb-1">Pevná hmotnost (kg)</label><input id="manFixedKg" type="number" min="0.1" step="0.1" value="100" oninput="recalcManualHeaderSummary()" class="inp-std" /></div>`;
       } else if (type === 'flat' || type === 'tube') {
         box.className = 'grid grid-cols-2 gap-2';
         const l1 = type === 'flat' ? 'Šířka b (mm)' : 'Průměr D (mm)';
         const l2 = type === 'flat' ? 'Tloušťka t (mm)' : 'Stěna t (mm)';
-        box.innerHTML = `
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">${l1}</label>
-            <input id="manDim1" type="number" min="0.1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">${l2}</label>
-            <input id="manDim2" type="number" min="0.1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label class="block text-xs font-medium text-slate-600 mb-1">${l1}</label><input id="manDim1" type="number" min="0.1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" /></div><div><label class="block text-xs font-medium text-slate-600 mb-1">${l2}</label><input id="manDim2" type="number" min="0.1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" /></div>`;
       } else if (type === 'rhs_10210' || type === 'rhs_10219') {
         box.className = 'grid grid-cols-3 gap-2';
-        box.innerHTML = `
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Výška h</label>
-            <input id="manDim1" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Šířka b</label>
-            <input id="manDim2" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Stěna t</label>
-            <input id="manDim3" type="number" min="0.5" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label class="block text-xs font-medium text-slate-600 mb-1">Výška h</label><input id="manDim1" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" /></div><div><label class="block text-xs font-medium text-slate-600 mb-1">Šířka b</label><input id="manDim2" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" /></div><div><label class="block text-xs font-medium text-slate-600 mb-1">Stěna t</label><input id="manDim3" type="number" min="0.5" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" /></div>`;
       } else {
         box.className = 'grid grid-cols-1 gap-2';
         const l1 = type === 'round' ? 'Průměr d (mm)' : type === 'square' ? 'Strana a (mm)' : 'Rozměr klíče s (mm)';
-        box.innerHTML = `
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">${l1}</label>
-            <input id="manDim1" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" />
-          </div>
-        `;
+        box.innerHTML = `<div><label class="block text-xs font-medium text-slate-600 mb-1">${l1}</label><input id="manDim1" type="number" min="1" step="0.1" oninput="syncManualAutoName(); recalcManualHeaderSummary()" class="inp-std" /></div>`;
       }
       recalcManualHeaderSummary();
     }
@@ -2430,10 +2485,7 @@
         return `
           <tr>
             <td class="font-semibold text-slate-500">${idx + 1}.</td>
-            <td>
-              <div class="font-semibold text-slate-900">${escapeHtml(item.name)}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(item.category)}</div>
-            </td>
+            <td><div class="font-semibold text-slate-900">${escapeHtml(item.name)}</div><div class="text-xs text-slate-500">${escapeHtml(item.category)}</div></td>
             <td><span class="${getGradeBadgeClass(item.grade)}">${escapeHtml(item.grade)}</span></td>
             <td>
               <div class="flex items-center gap-1">
@@ -2442,7 +2494,6 @@
                 <input type="number" min="1" value="${firstRow.lengthMm}" onchange="updateQueuedItemRow(${idx}, 'lengthMm', this.value)" class="inp-std !h-8 !w-24 !px-2 text-xs" />
                 <span class="text-xs text-slate-500">mm</span>
               </div>
-              ${item.items.length > 1 ? `<div class="text-[11px] text-slate-500 mt-0.5">+ ${item.items.length - 1} další délky</div>` : ''}
             </td>
             <td class="text-right font-bold tabular-nums whitespace-nowrap">${fmtNum(st.totalKg, 1)} kg</td>
             <td class="text-right whitespace-nowrap">
@@ -2525,22 +2576,15 @@
         }
         const idx = stockData.findIndex(i => i.id === editId);
         if (idx !== -1) {
-          stockData[idx] = {
-            ...stockData[idx],
-            ...headerData,
-            purchaseDate: pDate,
-            addedDate: aDate
-          };
-          saveStockData('Úprava položky');
+          stockData[idx] = { ...stockData[idx], ...headerData, purchaseDate: pDate, addedDate: aDate };
+          saveStockData(`Úprava: ${headerData.name}`);
         }
         closeManualModal();
         return;
       }
 
       const toAdd = [...manualQueue];
-      if (isHeaderItemReadyToAutoQueue(headerData)) {
-        toAdd.push(headerData);
-      }
+      if (isHeaderItemReadyToAutoQueue(headerData)) toAdd.push(headerData);
 
       if (!toAdd.length) {
         alert('Zadejte alespoň jednu položku materiálu.');
@@ -2602,12 +2646,11 @@
         preview.textContent = `Pozor: Na skladě je jen ${row.pieces} ks této délky.`;
         return;
       }
-      const totalNeededPerBar = cutLen + kerf;
       if (cutLen > row.lengthMm) {
         preview.textContent = `Pozor: Požadovaná délka ${cutLen} mm je delší než tyč ${row.lengthMm} mm.`;
         return;
       }
-      const remainder = Math.max(0, row.lengthMm - totalNeededPerBar);
+      const remainder = Math.max(0, row.lengthMm - (cutLen + kerf));
       preview.textContent = `Z ${cutPcs} ks délky ${fmtInt(row.lengthMm)} mm se uřízne ${cutPcs}× ${fmtInt(cutLen)} mm (prořez ${kerf} mm). Zbytek na skladě: ${remainder > 0 ? `${cutPcs}× ${fmtInt(remainder)} mm` : '0 mm (spotřebováno celé)'}.`;
     }
 
@@ -2631,24 +2674,19 @@
 
       const remainder = Math.max(0, row.lengthMm - (cutLen + kerf));
       row.pieces -= cutPcs;
-      if (row.pieces <= 0) {
-        item.items.splice(idx, 1);
-      }
+      if (row.pieces <= 0) item.items.splice(idx, 1);
       if (remainder > 0) {
         const existingSame = item.items.find(r => r.lengthMm === remainder);
         if (existingSame) existingSame.pieces += cutPcs;
         else item.items.push({ pieces: cutPcs, lengthMm: remainder });
       }
-
-      if (item.items.length === 0) {
-        stockData = stockData.filter(i => i.id !== id);
-      }
+      if (item.items.length === 0) stockData = stockData.filter(i => i.id !== id);
 
       saveStockData(`Dílenský řez (${item.name})`);
       closeCutModal();
     }
 
-    /* MODAL 2: HROMADNÉ SKENOVÁNÍ VÍCE SOUBORŮ (JPG / PDF) */
+    /* MODAL 2: SKENOVÁNÍ */
     function openScanModal() {
       const today = todayISO();
       document.getElementById('scanPurchaseDate').value = today;
@@ -2677,20 +2715,13 @@
           const img = new Image();
           img.onload = () => {
             const maxDim = 2048;
-            let w = img.width;
-            let h = img.height;
+            let w = img.width, h = img.height;
             if (w > maxDim || h > maxDim) {
-              if (w >= h) {
-                h = Math.round((h * maxDim) / w);
-                w = maxDim;
-              } else {
-                w = Math.round((w * maxDim) / h);
-                h = maxDim;
-              }
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
             }
             const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
+            canvas.width = w; canvas.height = h;
             const ctx = canvas.getContext('2d');
             ctx.filter = 'contrast(1.08) brightness(1.02)';
             ctx.drawImage(img, 0, 0, w, h);
@@ -2702,13 +2733,7 @@
               dataUrl = canvas.toDataURL('image/jpeg', quality);
             }
             const base64 = dataUrl.split(',')[1];
-            const newBytes = Math.round(base64.length * 0.75);
-            resolve({
-              base64,
-              mimeType: 'image/jpeg',
-              newBytes,
-              dims: `${w}×${h} px`
-            });
+            resolve({ base64, mimeType: 'image/jpeg', newBytes: Math.round(base64.length * 0.75), dims: `${w}×${h} px` });
           };
           img.onerror = () => {
             const base64 = String(ev.target.result).split(',')[1];
@@ -2734,9 +2759,7 @@
 
     async function handleScanFilesSelected(fileList) {
       if (!fileList || !fileList.length) return;
-      const files = Array.from(fileList);
-
-      for (const f of files) {
+      for (const f of Array.from(fileList)) {
         const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
         const processed = isPdf ? await readPdfAsBase64(f) : await optimizeImageFile(f);
         scanQueue.push({
@@ -2879,13 +2902,8 @@ Vrať pouze validní JSON bez markdown obalu.`;
         category: 'Jekly',
         calcType: 'rhs_10219',
         name: 'Jekl svařovaný 80×80×4',
-        dim1: 80,
-        dim2: 80,
-        dim3: 4,
-        enProfile: '',
-        grade: 'S235JR',
-        pieces: 1,
-        lengthMm: 6000
+        dim1: 80, dim2: 80, dim3: 4,
+        enProfile: '', grade: 'S235JR', pieces: 1, lengthMm: 6000
       });
       renderScannedResultsTable();
     }
@@ -2905,21 +2923,12 @@ Vrať pouze validní JSON bez markdown obalu.`;
 
       tbody.innerHTML = scannedResults.map((r, idx) => {
         const st = computeItemStats({ ...r, items: [{ pieces: r.pieces, lengthMm: r.lengthMm }] });
-        totPcs += st.totalPieces;
-        totLen += st.totalMeters;
-        totKg += st.totalKg;
-
-        const dimText = r.calcType === 'en_profile'
-          ? (r.enProfile || r.name)
-          : [r.dim1, r.dim2, r.dim3].filter(v => v > 0).join('×');
+        totPcs += st.totalPieces; totLen += st.totalMeters; totKg += st.totalKg;
+        const dimText = r.calcType === 'en_profile' ? (r.enProfile || r.name) : [r.dim1, r.dim2, r.dim3].filter(v => v > 0).join('×');
 
         return `
           <tr>
-            <td>
-              <select onchange="updateScannedRow(${idx}, 'category', this.value)" class="inp-std !h-8 !text-xs">
-                ${CATEGORY_ORDER.map(c => `<option value="${c}" ${c === r.category ? 'selected' : ''}>${c}</option>`).join('')}
-              </select>
-            </td>
+            <td><select onchange="updateScannedRow(${idx}, 'category', this.value)" class="inp-std !h-8 !text-xs">${CATEGORY_ORDER.map(c => `<option value="${c}" ${c === r.category ? 'selected' : ''}>${c}</option>`).join('')}</select></td>
             <td><input type="text" value="${escapeHtml(r.name)}" onchange="updateScannedRow(${idx}, 'name', this.value)" class="inp-std !h-8 !text-xs" /></td>
             <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHtml(dimText || '—')}</td>
             <td><input type="text" value="${escapeHtml(r.grade)}" onchange="updateScannedRow(${idx}, 'grade', this.value)" class="inp-std !h-8 !w-24 !text-xs" /></td>
@@ -2956,16 +2965,10 @@ Vrať pouze validní JSON bez markdown obalu.`;
       scannedResults.forEach((r, idx) => {
         stockData.push({
           id: `scan-${Date.now()}-${idx}`,
-          category: r.category,
-          calcType: r.calcType,
-          name: r.name,
-          dim1: r.dim1,
-          dim2: r.dim2,
-          dim3: r.dim3,
-          enProfile: r.enProfile,
-          grade: r.grade,
-          purchaseDate: pDate,
-          addedDate: aDate,
+          category: r.category, calcType: r.calcType, name: r.name,
+          dim1: r.dim1, dim2: r.dim2, dim3: r.dim3,
+          enProfile: r.enProfile, grade: r.grade,
+          purchaseDate: pDate, addedDate: aDate,
           items: [{ pieces: r.pieces, lengthMm: r.lengthMm }]
         });
       });
@@ -2974,7 +2977,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
       closeScanModal();
     }
 
-    /* MODAL 4: AKTUALIZACE SKLADU ZE SOUBORU & INDEXEDDB SLOŽKA PC */
+    /* MODAL 4: RUČNÍ IMPORT/EXPORT SOUBORU */
     function openSyncModal() {
       renderLastUpdateDisplay();
       document.getElementById('syncStatusMsg').textContent = '';
@@ -2983,117 +2986,6 @@ Vrať pouze validní JSON bez markdown obalu.`;
 
     function closeSyncModal() {
       document.getElementById('syncModal').classList.add('hidden');
-    }
-
-    function openIdb() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function saveDirHandleToIdb(handle) {
-      try {
-        const db = await openIdb();
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(handle, 'pc_dir');
-      } catch (e) {}
-    }
-
-    async function loadDirHandleFromIdb() {
-      try {
-        const db = await openIdb();
-        return await new Promise((resolve) => {
-          const tx = db.transaction(IDB_STORE, 'readonly');
-          const req = tx.objectStore(IDB_STORE).get('pc_dir');
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        });
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function pickPcDirectory() {
-      if (!window.showDirectoryPicker) {
-        alert('Tento prohlížeč nepodporuje přímý výběr složky. Použte Google Chrome nebo Microsoft Edge na PC.');
-        return;
-      }
-      try {
-        pcDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        await saveDirHandleToIdb(pcDirectoryHandle);
-        updatePcDirStatus();
-      } catch (e) {}
-    }
-
-    async function clearPcDirectory() {
-      pcDirectoryHandle = null;
-      await saveDirHandleToIdb(null);
-      updatePcDirStatus();
-    }
-
-    function updatePcDirStatus() {
-      const el = document.getElementById('pcDirStatusText');
-      if (!el) return;
-      el.textContent = pcDirectoryHandle
-        ? `Stav složky: Připojena složka „${pcDirectoryHandle.name}“`
-        : 'Stav složky: Nevybrána (soubory se uloží standardně do Stažených souborů)';
-    }
-
-    async function saveDataToPcDir() {
-      const payload = JSON.stringify({ meta: stockMeta, items: stockData }, null, 2);
-      const statusEl = document.getElementById('syncStatusMsg');
-      try {
-        if (!pcDirectoryHandle) pcDirectoryHandle = await loadDirHandleFromIdb();
-        if (pcDirectoryHandle) {
-          const perm = await pcDirectoryHandle.requestPermission({ mode: 'readwrite' });
-          if (perm === 'granted') {
-            const fh = await pcDirectoryHandle.getFileHandle('Rikvan_sklad_data.json', { create: true });
-            const writable = await fh.createWritable();
-            await writable.write(payload);
-            await writable.close();
-            statusEl.textContent = `Uloženo do složky „${pcDirectoryHandle.name}/Rikvan_sklad_data.json“.`;
-            return;
-          }
-        }
-      } catch (e) {}
-      exportJsonBackup();
-      statusEl.textContent = 'Soubor Rikvan_sklad_data.json byl stažen do počítače.';
-    }
-
-    async function loadLatestFromPcDir() {
-      const statusEl = document.getElementById('syncStatusMsg');
-      try {
-        if (!pcDirectoryHandle) pcDirectoryHandle = await loadDirHandleFromIdb();
-        if (!pcDirectoryHandle) {
-          await pickPcDirectory();
-        }
-        if (pcDirectoryHandle) {
-          const perm = await pcDirectoryHandle.requestPermission({ mode: 'read' });
-          if (perm === 'granted') {
-            const fh = await pcDirectoryHandle.getFileHandle('Rikvan_sklad_data.json');
-            const file = await fh.getFile();
-            await handleSyncFileUpload(file);
-            return;
-          }
-        }
-      } catch (e) {
-        statusEl.textContent = 'V připojené složce nebyl nalezen soubor Rikvan_sklad_data.json.';
-      }
-    }
-
-    async function shareDataForMobile() {
-      const payload = JSON.stringify({ meta: stockMeta, items: stockData }, null, 2);
-      const file = new File([payload], 'Rikvan_sklad_data.json', { type: 'application/json' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: 'Rikvan sklad data' });
-          return;
-        } catch (e) {}
-      }
-      exportJsonBackup();
     }
 
     async function handleSyncFileUpload(file) {
@@ -3137,14 +3029,12 @@ Vrať pouze validní JSON bez markdown obalu.`;
         } else {
           const existingIds = new Set(stockData.map(i => i.id));
           importedItems.forEach((it, idx) => {
-            if (!it.id || existingIds.has(it.id)) {
-              it.id = `imp-${Date.now()}-${idx}`;
-            }
+            if (!it.id || existingIds.has(it.id)) it.id = `imp-${Date.now()}-${idx}`;
             stockData.push(it);
           });
         }
 
-        saveStockData(`Aktualizace ze souboru (${file.name})`);
+        saveStockData(`Import ze souboru (${file.name})`);
         statusEl.textContent = `Sklad byl aktualizován (${importedItems.length} položek ze souboru ${file.name}).`;
       } catch (err) {
         statusEl.textContent = `Chyba při načítání souboru: ${err.message}`;
@@ -3165,13 +3055,8 @@ Vrať pouze validní JSON bez markdown obalu.`;
       stockData.forEach(it => {
         const st = computeItemStats(it);
         rows.push([
-          it.category,
-          it.name,
-          it.grade,
-          fmtDateCZ(it.purchaseDate),
-          st.totalPieces,
-          fmtNum(st.totalMeters, 2),
-          fmtNum(st.totalKg, 1)
+          it.category, it.name, it.grade, fmtDateCZ(it.purchaseDate),
+          st.totalPieces, fmtNum(st.totalMeters, 2), fmtNum(st.totalKg, 1)
         ]);
       });
       const csv = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
@@ -3200,36 +3085,31 @@ Vrať pouze validní JSON bez markdown obalu.`;
       if (el) {
         el.textContent = saved
           ? `Stav: Uložen vlastní klíč (koncovka ...${saved.slice(-4)})`
-          : 'Stav: Automatický režim (v náhledu funguje bez zadání klíče)';
+          : 'Stav: Automatický režim';
       }
     }
 
-    /* MODAL 5 & 6: NÁHLED TISKU A4 PŘED TISKEM + VEKTOROVÉ PDF */
+    /* MODAL 5 & 6: NÁHLED TISKU A4 + PDF */
     function openPdfModal() {
       document.getElementById('pdfStatusMsg').textContent = '';
       document.getElementById('pdfModal').classList.remove('hidden');
     }
-
     function closePdfModal() {
       document.getElementById('pdfModal').classList.add('hidden');
     }
-
     function getSelectedPdfScope() {
       const checked = document.querySelector('input[name="pdfScope"]:checked');
       return checked ? checked.value : 'LIST';
     }
-
     function openPrintPreview() {
       const scope = getSelectedPdfScope();
       const orient = document.getElementById('pdfOrientation').value || 'landscape';
       closePdfModal();
-
       document.getElementById('previewScopeSelect').value = scope;
       document.getElementById('previewOrientSelect').value = orient;
       renderPrintPreviewContent();
       document.getElementById('printPreviewModal').classList.remove('hidden');
     }
-
     function closePrintPreview() {
       document.getElementById('printPreviewModal').classList.add('hidden');
       document.body.classList.remove('printing-preview');
@@ -3247,12 +3127,6 @@ Vrať pouze validní JSON bez markdown obalu.`;
       let html = `
         <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1.5px solid #0f172a; padding-bottom:6px; margin-bottom:10px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M5 5H11V25H31V31H5V5Z" fill="#000000"/>
-              <rect x="14" y="5" width="9" height="9" stroke="#000000" stroke-width="2.6"/>
-              <circle cx="27.5" cy="18.5" r="4.2" stroke="#000000" stroke-width="2.6"/>
-              <rect x="14" y="17.5" width="6" height="4.5" fill="#000000"/>
-            </svg>
             <strong style="font-size:15px; color:#0f172a;">Rikvan sklad &amp; pila</strong>
           </div>
           <div style="font-size:10px; color:#475569; text-align:right;">
@@ -3270,13 +3144,8 @@ Vrať pouze validní JSON bez markdown obalu.`;
           <table class="preview-print-table" style="margin-bottom:14px;">
             <thead>
               <tr>
-                <th>Profil a rozměr</th>
-                <th>Jakost</th>
-                <th>Datum nákupu</th>
-                <th>Kusy a délky (mm)</th>
-                <th style="text-align:right;">Délka (m)</th>
-                <th style="text-align:right;">kg/m</th>
-                <th style="text-align:right;">Hmotnost (kg)</th>
+                <th>Profil a rozměr</th><th>Jakost</th><th>Datum nákupu</th><th>Kusy a délky (mm)</th>
+                <th style="text-align:right;">Délka (m)</th><th style="text-align:right;">kg/m</th><th style="text-align:right;">Hmotnost (kg)</th>
               </tr>
             </thead>
             <tbody>
@@ -3288,10 +3157,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
           html += `<tr class="p-cat"><td colspan="7">${escapeHtml(cat)} (${catRows.length})</td></tr>`;
           catRows.forEach(item => {
             const st = computeItemStats(item);
-            sumItems += 1;
-            sumPcs += st.totalPieces;
-            sumLen += st.totalMeters;
-            sumKg += st.totalKg;
+            sumItems += 1; sumPcs += st.totalPieces; sumLen += st.totalMeters; sumKg += st.totalKg;
             const pcsStr = item.calcType === 'fixed' ? '1 bal. (pevná hm.)' : `${fmtInt(st.totalPieces)} ks (${formatPiecesDetail(item)})`;
             html += `
               <tr>
@@ -3322,65 +3188,35 @@ Vrať pouze validní JSON bez markdown obalu.`;
 
       if (scope === 'BALANCE' || scope === 'FULL') {
         const items = getBalanceItems();
-        const byCat = {};
-        const byGrade = {};
-        let gItems = 0, gPcs = 0, gLen = 0, gKg = 0;
+        const byCat = {}, byGrade = {};
+        let gPcs = 0, gLen = 0, gKg = 0;
 
         items.forEach(it => {
           const st = computeItemStats(it);
-          gItems += 1; gPcs += st.totalPieces; gLen += st.totalMeters; gKg += st.totalKg;
-          if (!byCat[it.category]) byCat[it.category] = { items: 0, pcs: 0, len: 0, kg: 0 };
-          byCat[it.category].items += 1; byCat[it.category].pcs += st.totalPieces; byCat[it.category].len += st.totalMeters; byCat[it.category].kg += st.totalKg;
+          gPcs += st.totalPieces; gLen += st.totalMeters; gKg += st.totalKg;
+          if (!byCat[it.category]) byCat[it.category] = { pcs: 0, len: 0, kg: 0 };
+          byCat[it.category].pcs += st.totalPieces; byCat[it.category].len += st.totalMeters; byCat[it.category].kg += st.totalKg;
 
           const gr = it.grade || 'Neuvedeno';
-          if (!byGrade[gr]) byGrade[gr] = { items: 0, pcs: 0, len: 0, kg: 0 };
-          byGrade[gr].items += 1; byGrade[gr].pcs += st.totalPieces; byGrade[gr].len += st.totalMeters; byGrade[gr].kg += st.totalKg;
+          if (!byGrade[gr]) byGrade[gr] = { pcs: 0, len: 0, kg: 0 };
+          byGrade[gr].pcs += st.totalPieces; byGrade[gr].len += st.totalMeters; byGrade[gr].kg += st.totalKg;
         });
 
         html += `
           <div style="font-size:12px; font-weight:700; margin-bottom:5px; color:#0f172a;">Souhrnná bilance skladu (${fmtNum(gKg, 1)} kg / ${fmtNum(gKg / 1000, 2)} t)</div>
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
             <table class="preview-print-table">
-              <thead>
-                <tr><th>Typ profilu</th><th style="text-align:right;">Ks</th><th style="text-align:right;">Délka (m)</th><th style="text-align:right;">Hmotnost (kg)</th></tr>
-              </thead>
+              <thead><tr><th>Typ profilu</th><th style="text-align:right;">Ks</th><th style="text-align:right;">Délka (m)</th><th style="text-align:right;">Hmotnost (kg)</th></tr></thead>
               <tbody>
-                ${CATEGORY_ORDER.filter(c => byCat[c]).map(c => `
-                  <tr>
-                    <td>${escapeHtml(c)}</td>
-                    <td style="text-align:right;">${fmtInt(byCat[c].pcs)}</td>
-                    <td style="text-align:right;">${fmtNum(byCat[c].len, 2)}</td>
-                    <td style="text-align:right;"><strong>${fmtNum(byCat[c].kg, 1)}</strong></td>
-                  </tr>
-                `).join('')}
-                <tr class="p-tot">
-                  <td>CELKEM</td>
-                  <td style="text-align:right;">${fmtInt(gPcs)}</td>
-                  <td style="text-align:right;">${fmtNum(gLen, 2)}</td>
-                  <td style="text-align:right;">${fmtNum(gKg, 1)}</td>
-                </tr>
+                ${CATEGORY_ORDER.filter(c => byCat[c]).map(c => `<tr><td>${escapeHtml(c)}</td><td style="text-align:right;">${fmtInt(byCat[c].pcs)}</td><td style="text-align:right;">${fmtNum(byCat[c].len, 2)}</td><td style="text-align:right;"><strong>${fmtNum(byCat[c].kg, 1)}</strong></td></tr>`).join('')}
+                <tr class="p-tot"><td>CELKEM</td><td style="text-align:right;">${fmtInt(gPcs)}</td><td style="text-align:right;">${fmtNum(gLen, 2)}</td><td style="text-align:right;">${fmtNum(gKg, 1)}</td></tr>
               </tbody>
             </table>
-
             <table class="preview-print-table">
-              <thead>
-                <tr><th>Jakost</th><th style="text-align:right;">Ks</th><th style="text-align:right;">Délka (m)</th><th style="text-align:right;">Hmotnost (kg)</th></tr>
-              </thead>
+              <thead><tr><th>Jakost</th><th style="text-align:right;">Ks</th><th style="text-align:right;">Délka (m)</th><th style="text-align:right;">Hmotnost (kg)</th></tr></thead>
               <tbody>
-                ${Object.keys(byGrade).sort((a, b) => byGrade[b].kg - byGrade[a].kg).map(g => `
-                  <tr>
-                    <td><span class="${getGradeBadgeClass(g)}" style="font-size:10px; padding:1px 5px;">${escapeHtml(g)}</span></td>
-                    <td style="text-align:right;">${fmtInt(byGrade[g].pcs)}</td>
-                    <td style="text-align:right;">${fmtNum(byGrade[g].len, 2)}</td>
-                    <td style="text-align:right;"><strong>${fmtNum(byGrade[g].kg, 1)}</strong></td>
-                  </tr>
-                `).join('')}
-                <tr class="p-tot">
-                  <td>CELKEM</td>
-                  <td style="text-align:right;">${fmtInt(gPcs)}</td>
-                  <td style="text-align:right;">${fmtNum(gLen, 2)}</td>
-                  <td style="text-align:right;">${fmtNum(gKg, 1)}</td>
-                </tr>
+                ${Object.keys(byGrade).sort((a, b) => byGrade[b].kg - byGrade[a].kg).map(g => `<tr><td><span class="${getGradeBadgeClass(g)}" style="font-size:10px; padding:1px 5px;">${escapeHtml(g)}</span></td><td style="text-align:right;">${fmtInt(byGrade[g].pcs)}</td><td style="text-align:right;">${fmtNum(byGrade[g].len, 2)}</td><td style="text-align:right;"><strong>${fmtNum(byGrade[g].kg, 1)}</strong></td></tr>`).join('')}
+                <tr class="p-tot"><td>CELKEM</td><td style="text-align:right;">${fmtInt(gPcs)}</td><td style="text-align:right;">${fmtNum(gLen, 2)}</td><td style="text-align:right;">${fmtNum(gKg, 1)}</td></tr>
               </tbody>
             </table>
           </div>
@@ -3404,9 +3240,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
       window.focus();
       setTimeout(() => {
         window.print();
-        setTimeout(() => {
-          document.body.classList.remove('printing-preview');
-        }, 500);
+        setTimeout(() => { document.body.classList.remove('printing-preview'); }, 500);
       }, 120);
     }
 
@@ -3416,33 +3250,26 @@ Vrať pouze validní JSON bez markdown obalu.`;
       await generateAndDeliverPdf('download', scope, orient);
     }
 
-    /* Generování vektorového PDF přes pdfmake */
     function buildPdfMakeDocDef(scope, orientation) {
       const thinLayout = {
         hLineWidth: (i, node) => (i === 0 || i === node.table.body.length ? 0.8 : 0.4),
         vLineWidth: () => 0.4,
         hLineColor: () => '#cbd5e1',
         vLineColor: () => '#e2e8f0',
-        paddingLeft: () => 4,
-        paddingRight: () => 4,
-        paddingTop: () => 3,
-        paddingBottom: () => 3
+        paddingLeft: () => 4, paddingRight: () => 4, paddingTop: () => 3, paddingBottom: () => 3
       };
 
-      const content = [
-        {
-          columns: [
-            { text: 'Rikvan sklad & pila', fontSize: 13, bold: true, color: '#0f172a' },
-            { text: `Aktualizace skladu: ${stockMeta.updatedAt}`, fontSize: 8.5, color: '#475569', alignment: 'right', margin: [0, 3, 0, 0] }
-          ],
-          margin: [0, 0, 0, 8]
-        }
-      ];
+      const content = [{
+        columns: [
+          { text: 'Rikvan sklad & pila', fontSize: 13, bold: true, color: '#0f172a' },
+          { text: `Aktualizace skladu: ${stockMeta.updatedAt}`, fontSize: 8.5, color: '#475569', alignment: 'right', margin: [0, 3, 0, 0] }
+        ],
+        margin: [0, 0, 0, 8]
+      }];
 
       if (scope === 'LIST' || scope === 'FULL') {
         const rows = getFilteredStock();
         let sumItems = 0, sumPcs = 0, sumLen = 0, sumKg = 0;
-
         const body = [[
           { text: 'PROFIL A ROZMĚR', bold: true, fillColor: '#f1f5f9', fontSize: 7.5 },
           { text: 'JAKOST', bold: true, fillColor: '#f1f5f9', fontSize: 7.5 },
@@ -3483,20 +3310,14 @@ Vrať pouze validní JSON bez markdown obalu.`;
         ]);
 
         content.push({
-          table: {
-            headerRows: 1,
-            widths: ['*', 'auto', 'auto', '*', 'auto', 'auto', 'auto'],
-            body
-          },
-          layout: thinLayout,
-          margin: [0, 0, 0, 10]
+          table: { headerRows: 1, widths: ['*', 'auto', 'auto', '*', 'auto', 'auto', 'auto'], body },
+          layout: thinLayout, margin: [0, 0, 0, 10]
         });
       }
 
       if (scope === 'BALANCE' || scope === 'FULL') {
         const items = getBalanceItems();
-        const byCat = {};
-        const byGrade = {};
+        const byCat = {}, byGrade = {};
         let gPcs = 0, gLen = 0, gKg = 0;
 
         items.forEach(it => {
@@ -3517,12 +3338,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
           { text: 'HMOTNOST (KG)', bold: true, fillColor: '#f1f5f9', alignment: 'right' }
         ]];
         CATEGORY_ORDER.filter(c => byCat[c]).forEach(c => {
-          catBody.push([
-            c,
-            { text: fmtInt(byCat[c].pcs), alignment: 'right' },
-            { text: fmtNum(byCat[c].len, 2), alignment: 'right' },
-            { text: fmtNum(byCat[c].kg, 1), bold: true, alignment: 'right' }
-          ]);
+          catBody.push([c, { text: fmtInt(byCat[c].pcs), alignment: 'right' }, { text: fmtNum(byCat[c].len, 2), alignment: 'right' }, { text: fmtNum(byCat[c].kg, 1), bold: true, alignment: 'right' }]);
         });
         catBody.push([
           { text: 'CELKEM', bold: true, fillColor: '#f1f5f9' },
@@ -3539,12 +3355,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
         ]];
         Object.keys(byGrade).sort((a, b) => byGrade[b].kg - byGrade[a].kg).forEach(g => {
           const gc = getGradePdfColors(g);
-          gradeBody.push([
-            { text: g, bold: true, fillColor: gc.fill, color: gc.text },
-            { text: fmtInt(byGrade[g].pcs), alignment: 'right' },
-            { text: fmtNum(byGrade[g].len, 2), alignment: 'right' },
-            { text: fmtNum(byGrade[g].kg, 1), bold: true, alignment: 'right' }
-          ]);
+          gradeBody.push([{ text: g, bold: true, fillColor: gc.fill, color: gc.text }, { text: fmtInt(byGrade[g].pcs), alignment: 'right' }, { text: fmtNum(byGrade[g].len, 2), alignment: 'right' }, { text: fmtNum(byGrade[g].kg, 1), bold: true, alignment: 'right' }]);
         });
         gradeBody.push([
           { text: 'CELKEM', bold: true, fillColor: '#f1f5f9' },
@@ -3564,16 +3375,10 @@ Vrať pouze validní JSON bez markdown obalu.`;
       }
 
       return {
-        pageSize: 'A4',
-        pageOrientation: orientation,
-        pageMargins: [24, 24, 24, 28],
-        content,
+        pageSize: 'A4', pageOrientation: orientation, pageMargins: [24, 24, 24, 28], content,
         footer: (currentPage, pageCount) => ({
           text: `Rikvan sklad & pila · Strana ${currentPage} z ${pageCount}`,
-          fontSize: 7.5,
-          color: '#64748b',
-          alignment: 'right',
-          margin: [0, 0, 24, 0]
+          fontSize: 7.5, color: '#64748b', alignment: 'right', margin: [0, 0, 24, 0]
         })
       };
     }
@@ -3592,8 +3397,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
       }
 
       const fileName = `Rikvan_sklad_${todayISO()}.pdf`;
-      const docDef = buildPdfMakeDocDef(scope, orientation);
-      const pdfDoc = pdfMake.createPdf(docDef);
+      const pdfDoc = pdfMake.createPdf(buildPdfMakeDocDef(scope, orientation));
 
       if (action === 'download') {
         pdfDoc.download(fileName);
@@ -3602,81 +3406,32 @@ Vrať pouze validní JSON bez markdown obalu.`;
       }
 
       pdfDoc.getBlob(async (blob) => {
-        if (action === 'pc_folder') {
+        const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
           try {
-            if (!pcDirectoryHandle) pcDirectoryHandle = await loadDirHandleFromIdb();
-            if (!pcDirectoryHandle && window.showDirectoryPicker) {
-              pcDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-              await saveDirHandleToIdb(pcDirectoryHandle);
-              updatePcDirStatus();
-            }
-            if (pcDirectoryHandle) {
-              const perm = await pcDirectoryHandle.requestPermission({ mode: 'readwrite' });
-              if (perm === 'granted') {
-                const fh = await pcDirectoryHandle.getFileHandle(fileName, { create: true });
-                const writable = await fh.createWritable();
-                await writable.write(blob);
-                await writable.close();
-                if (statusEl) statusEl.textContent = `PDF uloženo do složky „${pcDirectoryHandle.name}/${fileName}“.`;
-                return;
-              }
-            }
+            await navigator.share({ files: [pdfFile], title: 'Rikvan sklad PDF' });
+            if (statusEl) statusEl.textContent = 'PDF odesláno ke sdílení.';
+            return;
           } catch (e) {}
-          pdfDoc.download(fileName);
-          if (statusEl) statusEl.textContent = `Soubor ${fileName} byl stažen do počítače.`;
-        } else if (action === 'gdrive') {
-          const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
-          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-            try {
-              await navigator.share({ files: [pdfFile], title: 'Rikvan sklad PDF' });
-              if (statusEl) statusEl.textContent = 'PDF odesláno ke sdílení (vyberte Disk Google).';
-              return;
-            } catch (e) {}
-          }
-          pdfDoc.download(fileName);
-          if (statusEl) {
-            statusEl.innerHTML = `PDF staženo. <a href="https://drive.google.com" target="_blank" rel="noopener" class="underline font-semibold">Otevřít Disk Google &rarr;</a>`;
-          }
         }
+        pdfDoc.download(fileName);
+        if (statusEl) statusEl.textContent = `Soubor ${fileName} byl stažen.`;
       });
     }
 
-    /* Drag & drop pro skenování */
     function initDropZone() {
       const dz = document.getElementById('scanDropZone');
       if (!dz) return;
-      dz.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dz.classList.add('border-slate-800', 'bg-slate-100');
-      });
-      dz.addEventListener('dragleave', () => {
-        dz.classList.remove('border-slate-800', 'bg-slate-100');
-      });
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-slate-800', 'bg-slate-100'); });
+      dz.addEventListener('dragleave', () => { dz.classList.remove('border-slate-800', 'bg-slate-100'); });
       dz.addEventListener('drop', (e) => {
         e.preventDefault();
         dz.classList.remove('border-slate-800', 'bg-slate-100');
-        if (e.dataTransfer && e.dataTransfer.files) {
-          handleScanFilesSelected(e.dataTransfer.files);
-        }
+        if (e.dataTransfer && e.dataTransfer.files) handleScanFilesSelected(e.dataTransfer.files);
       });
     }
 
-    /* Start aplikace */
-    window.addEventListener('DOMContentLoaded', async () => {
-      loadStockData();
-      populateFilterDropdowns();
-      renderStockTable();
-      updateCalcInputs();
-      updateApiKeyStatus();
-      initDropZone();
-
-      pcDirectoryHandle = await loadDirHandleFromIdb();
-      updatePcDirStatus();
-    });
-
-    /* =====================================================================
-       IMPORT SKLADOVÝCH ZBYTKŮ Z APLIKACE ŘEZNÝ PLÁN (.JSON)
-       ===================================================================== */
+    /* IMPORT ZBYTKŮ Z PILY (ŘEZNÝ PLÁN JSON) */
     function showAppBanner(type, message) {
       const box = document.getElementById('appStatusBanner');
       const textEl = document.getElementById('appStatusBannerText');
@@ -3690,7 +3445,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
       box.classList.remove('hidden');
 
       if (type !== 'error') {
-        bannerTimeout = setTimeout(() => hideAppBanner(), 7000);
+        bannerTimeout = setTimeout(() => hideAppBanner(), 8000);
       }
     }
 
@@ -3710,39 +3465,20 @@ Vrať pouze validní JSON bez markdown obalu.`;
       if (!rawVal) return fmtNowCZ();
       const str = String(rawVal).trim();
 
-      // Již český formát DD. MM. YYYY HH:MM
       const czMatch = str.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
       if (czMatch) {
-        const dd = czMatch[1].padStart(2, '0');
-        const mm = czMatch[2].padStart(2, '0');
-        const yyyy = czMatch[3];
-        const hh = (czMatch[4] || '00').padStart(2, '0');
-        const min = (czMatch[5] || '00').padStart(2, '0');
-        return `${dd}. ${mm}. ${yyyy} ${hh}:${min}`;
+        return `${czMatch[1].padStart(2, '0')}. ${czMatch[2].padStart(2, '0')}. ${czMatch[3]} ${(czMatch[4] || '00').padStart(2, '0')}:${(czMatch[5] || '00').padStart(2, '0')}`;
       }
 
-      // ISO formát bez časové zóny (např. 2026-11-29T10:45:00 nebo 2026-11-29 10:45)
       const isoLocalMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::\d{2})?)?$/);
       if (isoLocalMatch) {
-        const dd = isoLocalMatch[3];
-        const mm = isoLocalMatch[2];
-        const yyyy = isoLocalMatch[1];
-        const hh = isoLocalMatch[4] || '00';
-        const min = isoLocalMatch[5] || '00';
-        return `${dd}. ${mm}. ${yyyy} ${hh}:${min}`;
+        return `${isoLocalMatch[3]}. ${isoLocalMatch[2]}. ${isoLocalMatch[1]} ${isoLocalMatch[4] || '00'}:${isoLocalMatch[5] || '00'}`;
       }
 
-      // ISO s časovou zónou nebo timestamp
       const d = new Date(str);
       if (!isNaN(d.getTime())) {
-        const dd = String(d.getDate()).padStart(2, '0');
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const yyyy = d.getFullYear();
-        const hh = String(d.getHours()).padStart(2, '0');
-        const min = String(d.getMinutes()).padStart(2, '0');
-        return `${dd}. ${mm}. ${yyyy} ${hh}:${min}`;
+        return `${String(d.getDate()).padStart(2, '0')}. ${String(d.getMonth() + 1).padStart(2, '0')}. ${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
-
       return str;
     }
 
@@ -3758,8 +3494,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
 
     function isSawExportAlreadyProcessed(exportId) {
       if (!exportId) return false;
-      const list = getProcessedSawExports();
-      return list.some(entry => String(entry.exportId) === String(exportId));
+      return getProcessedSawExports().some(entry => String(entry.exportId) === String(exportId));
     }
 
     function markSawExportProcessed(exportId, zakazka, datumCas) {
@@ -3767,12 +3502,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
       try {
         const list = getProcessedSawExports();
         if (!list.some(entry => String(entry.exportId) === String(exportId))) {
-          list.push({
-            exportId: String(exportId),
-            zakazka: zakazka || '',
-            datumCas: datumCas || '',
-            importedAt: fmtNowCZ()
-          });
+          list.push({ exportId: String(exportId), zakazka: zakazka || '', datumCas: datumCas || '', importedAt: fmtNowCZ() });
           localStorage.setItem(PROCESSED_SAW_EXPORTS_KEY, JSON.stringify(list));
         }
       } catch (e) {}
@@ -3782,130 +3512,44 @@ Vrať pouze validní JSON bez markdown obalu.`;
       const cleanName = String(rawProfile || '').trim().replace(/\s+/g, ' ');
       const norm = normalizeSearch(cleanName);
 
-      // 1. Shoda s normovými profily EN (HEA, HEB, I, IPE, U, UPE, L, T)
       const enKey = Object.keys(EN_PROFILES_KGM).find(k => normalizeSearch(k) === norm);
       if (enKey) {
         let cat = 'Nosníky HEA/HEB/I/IPE';
         if (enKey.startsWith('U') || enKey.startsWith('T')) cat = 'Profily U / UPE';
         else if (enKey.startsWith('L')) cat = 'Profily L';
-        return {
-          category: cat,
-          calcType: 'en_profile',
-          name: enKey,
-          enProfile: enKey,
-          dim1: 0,
-          dim2: 0,
-          dim3: 0,
-          customKgPerM: EN_PROFILES_KGM[enKey]
-        };
+        return { category: cat, calcType: 'en_profile', name: enKey, enProfile: enKey, dim1: 0, dim2: 0, dim3: 0, customKgPerM: EN_PROFILES_KGM[enKey] };
       }
 
-      // Extrakce rozměrových čísel z názvu profilu (podporuje čárku i tečku, × i x)
       const nums = (cleanName.replace(/,/g, '.').match(/\d+(?:\.\d+)?/g) || []).map(Number);
 
-      // 2. Jekl (3 rozměry h × b × t)
       if (/jekl|jackel|profil\s*tr|rhs|shs/i.test(cleanName) && nums.length >= 3) {
         const [h, b, t] = nums;
         const isSeamless = /bezesv|bezešv|10210/i.test(cleanName);
-        return {
-          category: 'Jekly',
-          calcType: isSeamless ? 'rhs_10210' : 'rhs_10219',
-          name: cleanName,
-          enProfile: '',
-          dim1: h,
-          dim2: b,
-          dim3: t,
-          customKgPerM: Number(fallbackKgM) || 0
-        };
+        return { category: 'Jekly', calcType: isSeamless ? 'rhs_10210' : 'rhs_10219', name: cleanName, enProfile: '', dim1: h, dim2: b, dim3: t, customKgPerM: Number(fallbackKgM) || 0 };
       }
-
-      // 3. Trubka (2 rozměry D × t)
       if (/trubk|tr\b|pipe/i.test(cleanName) && nums.length >= 2) {
         const [D, t] = nums;
-        return {
-          category: 'Trubky',
-          calcType: 'tube',
-          name: cleanName,
-          enProfile: '',
-          dim1: D,
-          dim2: t,
-          dim3: 0,
-          customKgPerM: Number(fallbackKgM) || 0
-        };
+        return { category: 'Trubky', calcType: 'tube', name: cleanName, enProfile: '', dim1: D, dim2: t, dim3: 0, customKgPerM: Number(fallbackKgM) || 0 };
       }
-
-      // 4. Plochá ocel / Pásovina (2 rozměry b × t)
       if (/ploch|pasovin|pásovin|hranol/i.test(cleanName) && nums.length >= 2) {
         const [b, t] = nums;
-        return {
-          category: 'Plochá ocel',
-          calcType: 'flat',
-          name: cleanName,
-          enProfile: '',
-          dim1: b,
-          dim2: t,
-          dim3: 0,
-          customKgPerM: Number(fallbackKgM) || 0
-        };
+        return { category: 'Plochá ocel', calcType: 'flat', name: cleanName, enProfile: '', dim1: b, dim2: t, dim3: 0, customKgPerM: Number(fallbackKgM) || 0 };
       }
-
-      // 5. Kruhová ocel / Kulatina (1 rozměr Ø d)
       if (/kruhov|kulatin|ø/i.test(cleanName) && nums.length >= 1) {
         const [d] = nums;
-        return {
-          category: 'Kruhová ocel',
-          calcType: 'round',
-          name: cleanName,
-          enProfile: '',
-          dim1: d,
-          dim2: 0,
-          dim3: 0,
-          customKgPerM: Number(fallbackKgM) || 0
-        };
+        return { category: 'Kruhová ocel', calcType: 'round', name: cleanName, enProfile: '', dim1: d, dim2: 0, dim3: 0, customKgPerM: Number(fallbackKgM) || 0 };
       }
-
-      // 6. Čtvercová ocel (a × a nebo a)
       if (/ctverc|čtverc|ctyrhran|čtyřhran/i.test(cleanName) && nums.length >= 1) {
         const [a] = nums;
-        return {
-          category: 'Čtvercová ocel',
-          calcType: 'square',
-          name: cleanName,
-          enProfile: '',
-          dim1: a,
-          dim2: 0,
-          dim3: 0,
-          customKgPerM: Number(fallbackKgM) || 0
-        };
+        return { category: 'Čtvercová ocel', calcType: 'square', name: cleanName, enProfile: '', dim1: a, dim2: 0, dim3: 0, customKgPerM: Number(fallbackKgM) || 0 };
       }
-
-      // 7. Šestihranná ocel (s)
       if (/sestihran|šestihran/i.test(cleanName) && nums.length >= 1) {
         const [s] = nums;
-        return {
-          category: 'Šestihranná ocel',
-          calcType: 'hex',
-          name: cleanName,
-          enProfile: '',
-          dim1: s,
-          dim2: 0,
-          dim3: 0,
-          customKgPerM: Number(fallbackKgM) || 0
-        };
+        return { category: 'Šestihranná ocel', calcType: 'hex', name: cleanName, enProfile: '', dim1: s, dim2: 0, dim3: 0, customKgPerM: Number(fallbackKgM) || 0 };
       }
 
-      // 8. Fallback — zachová název profilu i dodané kg/m z JSON
       const validCat = CATEGORY_ORDER.includes(rawCategory) ? rawCategory : 'Ostatní';
-      return {
-        category: validCat,
-        calcType: Number(fallbackKgM) > 0 ? 'custom_kgm' : 'en_profile',
-        name: cleanName || 'Neznámý profil',
-        enProfile: cleanName,
-        dim1: 0,
-        dim2: 0,
-        dim3: 0,
-        customKgPerM: Number(fallbackKgM) || 0
-      };
+      return { category: validCat, calcType: Number(fallbackKgM) > 0 ? 'custom_kgm' : 'en_profile', name: cleanName || 'Neznámý profil', enProfile: cleanName, dim1: 0, dim2: 0, dim3: 0, customKgPerM: Number(fallbackKgM) || 0 };
     }
 
     async function handleSawRemnantsFileSelect(event) {
@@ -3923,17 +3567,13 @@ Vrať pouze validní JSON bez markdown obalu.`;
           return;
         }
 
-        // Ověření struktury: "zdroj": "ReznyPlan" a pole "polozky"
         if (!data || data.zdroj !== 'ReznyPlan' || !Array.isArray(data.polozky)) {
-          showAppBanner(
-            'error',
-            `Chybný soubor „${file.name}“: Soubor neobsahuje platnou strukturu z aplikace Řezný plán (vyžadováno "zdroj": "ReznyPlan" a pole "polozky").`
-          );
+          showAppBanner('error', `Chybný soubor „${file.name}“: Soubor neobsahuje platnou strukturu z aplikace Řezný plán.`);
           return;
         }
 
         if (data.polozky.length === 0) {
-          showAppBanner('error', `Soubor „${file.name}“ neobsahuje žádné skladové zbytky (pole "polozky" je prázdné).`);
+          showAppBanner('error', `Soubor „${file.name}“ neobsahuje žádné skladové zbytky.`);
           return;
         }
 
@@ -3949,20 +3589,11 @@ Vrať pouze validní JSON bez markdown obalu.`;
           const fallbackKgM = Number(rawItem.kgNaM ?? rawItem.kgM ?? rawItem.kg_m ?? rawItem.hmotnostNaMetr) || 0;
           const parsedProfile = parseSawProfile(rawProfile, grade, rawItem.kategorie || rawItem.category, fallbackKgM);
 
-          return {
-            checked: true,
-            grade,
-            lengthMm,
-            pieces,
-            ...parsedProfile
-          };
+          return { checked: true, grade, lengthMm, pieces, ...parsedProfile };
         });
 
         sawImportState = {
-          fileName: file.name,
-          exportId,
-          zakazka,
-          datumCas,
+          fileName: file.name, exportId, zakazka, datumCas,
           isDuplicate: isSawExportAlreadyProcessed(exportId),
           rows
         };
@@ -3976,13 +3607,10 @@ Vrať pouze validní JSON bez markdown obalu.`;
 
     function renderSawRemnantsPreview() {
       if (!sawImportState) return;
-
-      // Hlavička náhledu
       document.getElementById('sawMetaZakazka').textContent = sawImportState.zakazka;
       document.getElementById('sawMetaDatumCas').textContent = sawImportState.datumCas;
       document.getElementById('sawMetaCount').textContent = `${sawImportState.rows.length} položek`;
 
-      // Červené varování proti duplicitnímu naskladnění
       const warnBox = document.getElementById('sawDuplicateWarning');
       const warnText = document.getElementById('sawDuplicateWarningText');
       if (sawImportState.isDuplicate) {
@@ -3993,44 +3621,19 @@ Vrať pouze validní JSON bez markdown obalu.`;
       }
 
       const selectAllCb = document.getElementById('sawSelectAllCheckbox');
-      if (selectAllCb) {
-        selectAllCb.checked = sawImportState.rows.length > 0 && sawImportState.rows.every(r => r.checked);
-      }
+      if (selectAllCb) selectAllCb.checked = sawImportState.rows.length > 0 && sawImportState.rows.every(r => r.checked);
 
       const tbody = document.getElementById('sawRemnantsTableBody');
       tbody.innerHTML = sawImportState.rows.map((row, idx) => {
-        const st = computeItemStats({
-          ...row,
-          items: [{ pieces: row.pieces, lengthMm: row.lengthMm }]
-        });
-
+        const st = computeItemStats({ ...row, items: [{ pieces: row.pieces, lengthMm: row.lengthMm }] });
         return `
           <tr class="${row.checked ? 'bg-white' : 'bg-slate-50 opacity-60'}">
-            <td class="text-center !py-3">
-              <input type="checkbox" ${row.checked ? 'checked' : ''} onchange="toggleSawRow(${idx}, this.checked)" class="w-5 h-5 accent-emerald-600 cursor-pointer align-middle" aria-label="Vybrat položku ${escapeHtml(row.name)}" />
-            </td>
-            <td class="!py-3">
-              <div class="text-base font-bold text-slate-950">${escapeHtml(row.name)}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(row.category)}${st.kgPerM > 0 ? ` · ${fmtNum(st.kgPerM, 2)} kg/m` : ''}</div>
-            </td>
-            <td class="!py-3">
-              <span class="${getGradeBadgeClass(row.grade)} !text-sm !px-2.5 !py-1">${escapeHtml(row.grade)}</span>
-            </td>
-            <td class="!py-3">
-              <div class="flex items-center gap-1.5">
-                <input type="number" min="1" step="1" value="${row.lengthMm}" oninput="updateSawRowField(${idx}, 'lengthMm', this.value)" class="inp-std !h-10 !w-28 sm:!w-32 !text-base font-semibold tabular-nums" aria-label="Délka v mm" />
-                <span class="text-sm text-slate-500">mm</span>
-              </div>
-            </td>
-            <td class="!py-3">
-              <div class="flex items-center gap-1.5">
-                <input type="number" min="0" step="1" value="${row.pieces}" oninput="updateSawRowField(${idx}, 'pieces', this.value)" class="inp-std !h-10 !w-20 sm:!w-24 !text-base font-semibold tabular-nums" aria-label="Počet kusů" />
-                <span class="text-sm text-slate-500">ks</span>
-              </div>
-            </td>
-            <td id="sawRowWeight-${idx}" class="text-right !py-3 text-base font-bold text-slate-950 tabular-nums whitespace-nowrap">
-              ${fmtNum(st.totalKg, 1)} kg
-            </td>
+            <td class="text-center !py-3"><input type="checkbox" ${row.checked ? 'checked' : ''} onchange="toggleSawRow(${idx}, this.checked)" class="w-5 h-5 accent-emerald-600 cursor-pointer align-middle" /></td>
+            <td class="!py-3"><div class="text-base font-bold text-slate-950">${escapeHtml(row.name)}</div><div class="text-xs text-slate-500">${escapeHtml(row.category)}${st.kgPerM > 0 ? ` · ${fmtNum(st.kgPerM, 2)} kg/m` : ''}</div></td>
+            <td class="!py-3"><span class="${getGradeBadgeClass(row.grade)} !text-sm !px-2.5 !py-1">${escapeHtml(row.grade)}</span></td>
+            <td class="!py-3"><div class="flex items-center gap-1.5"><input type="number" min="1" step="1" value="${row.lengthMm}" oninput="updateSawRowField(${idx}, 'lengthMm', this.value)" class="inp-std !h-10 !w-28 sm:!w-32 !text-base font-semibold tabular-nums" /><span class="text-sm text-slate-500">mm</span></div></td>
+            <td class="!py-3"><div class="flex items-center gap-1.5"><input type="number" min="0" step="1" value="${row.pieces}" oninput="updateSawRowField(${idx}, 'pieces', this.value)" class="inp-std !h-10 !w-20 sm:!w-24 !text-base font-semibold tabular-nums" /><span class="text-sm text-slate-500">ks</span></div></td>
+            <td id="sawRowWeight-${idx}" class="text-right !py-3 text-base font-bold text-slate-950 tabular-nums whitespace-nowrap">${fmtNum(st.totalKg, 1)} kg</td>
           </tr>
         `;
       }).join('');
@@ -4056,14 +3659,9 @@ Vrať pouze validní JSON bez markdown obalu.`;
       sawImportState.rows[idx][field] = numVal;
 
       const row = sawImportState.rows[idx];
-      const st = computeItemStats({
-        ...row,
-        items: [{ pieces: row.pieces, lengthMm: row.lengthMm }]
-      });
+      const st = computeItemStats({ ...row, items: [{ pieces: row.pieces, lengthMm: row.lengthMm }] });
       const weightCell = document.getElementById(`sawRowWeight-${idx}`);
-      if (weightCell) {
-        weightCell.textContent = `${fmtNum(st.totalKg, 1)} kg`;
-      }
+      if (weightCell) weightCell.textContent = `${fmtNum(st.totalKg, 1)} kg`;
       updateSawRemnantsSummary();
     }
 
@@ -4071,21 +3669,11 @@ Vrať pouze validní JSON bez markdown obalu.`;
       const footer = document.getElementById('sawRemnantsFooterSummary');
       if (!footer || !sawImportState) return;
 
-      let selectedRows = 0;
-      let totalPieces = 0;
-      let totalMeters = 0;
-      let totalKg = 0;
-
+      let selectedRows = 0, totalPieces = 0, totalMeters = 0, totalKg = 0;
       sawImportState.rows.forEach(row => {
         if (!row.checked || row.pieces <= 0 || row.lengthMm <= 0) return;
-        const st = computeItemStats({
-          ...row,
-          items: [{ pieces: row.pieces, lengthMm: row.lengthMm }]
-        });
-        selectedRows += 1;
-        totalPieces += st.totalPieces;
-        totalMeters += st.totalMeters;
-        totalKg += st.totalKg;
+        const st = computeItemStats({ ...row, items: [{ pieces: row.pieces, lengthMm: row.lengthMm }] });
+        selectedRows += 1; totalPieces += st.totalPieces; totalMeters += st.totalMeters; totalKg += st.totalKg;
       });
 
       footer.textContent = `Vybráno k uložení: ${selectedRows} položek · ${fmtInt(totalPieces)} ks · ${fmtNum(totalMeters, 2)} m · ${fmtNum(totalKg, 1)} kg`;
@@ -4108,10 +3696,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
 
       const originRecord = `Zbytek ze zakázky: ${sawImportState.zakazka} (${sawImportState.datumCas})`;
       const today = todayISO();
-      let mergedCount = 0;
-      let createdCount = 0;
-      let addedPiecesTotal = 0;
-      let addedKgTotal = 0;
+      let mergedCount = 0, createdCount = 0, addedPiecesTotal = 0, addedKgTotal = 0;
 
       validSelected.forEach((row, idx) => {
         const targetProfileNorm = normalizeSearch(row.enProfile || row.name);
@@ -4119,10 +3704,7 @@ Vrať pouze validní JSON bez markdown obalu.`;
         const targetLenMm = Math.round(Number(row.lengthMm));
         const addPieces = Math.round(Number(row.pieces));
 
-        // Hledání karty se shodným profilem, jakostí a přesnou délkou v mm
-        let matchedCard = null;
-        let matchedLenRow = null;
-
+        let matchedCard = null, matchedLenRow = null;
         for (const card of stockData) {
           if (card.calcType === 'fixed') continue;
           const cardProfileNorm = normalizeSearch(card.enProfile || card.name);
@@ -4137,47 +3719,29 @@ Vrať pouze validní JSON bez markdown obalu.`;
           }
         }
 
-        const itemStats = computeItemStats({
-          ...row,
-          items: [{ pieces: addPieces, lengthMm: targetLenMm }]
-        });
+        const itemStats = computeItemStats({ ...row, items: [{ pieces: addPieces, lengthMm: targetLenMm }] });
         addedPiecesTotal += addPieces;
         addedKgTotal += itemStats.totalKg;
 
         if (matchedCard && matchedLenRow) {
-          // Přičíst kusy ke stávající délce a aktualizovat poznámku/historii
           matchedLenRow.pieces = (Number(matchedLenRow.pieces) || 0) + addPieces;
-          if (!matchedCard.note) {
-            matchedCard.note = originRecord;
-          } else if (!matchedCard.note.includes(originRecord)) {
-            matchedCard.note = `${matchedCard.note} | ${originRecord}`;
-          }
+          if (!matchedCard.note) matchedCard.note = originRecord;
+          else if (!matchedCard.note.includes(originRecord)) matchedCard.note = `${matchedCard.note} | ${originRecord}`;
           mergedCount += 1;
         } else {
-          // Vytvořit novou skladovou položku
           stockData.push({
             id: `remnant-${Date.now()}-${idx}`,
-            category: row.category,
-            calcType: row.calcType,
-            name: row.name,
-            dim1: row.dim1 || 0,
-            dim2: row.dim2 || 0,
-            dim3: row.dim3 || 0,
-            enProfile: row.enProfile || '',
-            customKgPerM: row.customKgPerM || 0,
-            grade: row.grade,
-            purchaseDate: today,
-            addedDate: today,
-            note: originRecord,
-            items: [{ pieces: addPieces, lengthMm: targetLenMm }]
+            category: row.category, calcType: row.calcType, name: row.name,
+            dim1: row.dim1 || 0, dim2: row.dim2 || 0, dim3: row.dim3 || 0,
+            enProfile: row.enProfile || '', customKgPerM: row.customKgPerM || 0,
+            grade: row.grade, purchaseDate: today, addedDate: today,
+            note: originRecord, items: [{ pieces: addPieces, lengthMm: targetLenMm }]
           });
           createdCount += 1;
         }
       });
 
-      // Zápis exportId do seznamu zpracovaných importů
       markSawExportProcessed(sawImportState.exportId, sawImportState.zakazka, sawImportState.datumCas);
-
       const zakazkaLabel = sawImportState.zakazka;
       saveStockData(`Zbytky z pily (${zakazkaLabel})`);
       closeSawRemnantsModal();
@@ -4187,8 +3751,22 @@ Vrať pouze validní JSON bez markdown obalu.`;
         `Sklad byl aktualizován ze zakázky „${zakazkaLabel}“: naskladněno ${fmtInt(addedPiecesTotal)} ks (${fmtNum(addedKgTotal, 1)} kg) — sloučeno ${mergedCount}×, nově vytvořeno ${createdCount}×.`
       );
     }
-  const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxmanhh_aNM_JfbD5JCX9kiETUfBydD5KfN3LFPu9MuvDFdkEZ-3g-57qbAqIAcMVrMUA/exec';
-  
+
+    /* START APLIKACE */
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadStockData();
+      populateFilterDropdowns();
+      renderStockTable();
+      updateCalcInputs();
+      updateApiKeyStatus();
+      initDropZone();
+
+      if (getCloudPin()) {
+        pullFromCloud(false, false);
+      } else {
+        setCloudIndicator('warn', 'Disk Google: Klikněte pro zadání PINu');
+      }
+    });
   </script>
 </body>
 </html>
