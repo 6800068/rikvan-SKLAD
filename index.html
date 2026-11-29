@@ -458,7 +458,23 @@
             </svg>
             <span>Tisk / PDF</span>
           </button>
+
+          <input id="sawRemnantsFileInput" type="file" accept=".json,application/json" onchange="handleSawRemnantsFileSelect(event)" class="hidden" />
+          <button type="button" onclick="triggerSawRemnantsUpload()" class="btn-std !border-2 !border-emerald-700 !bg-emerald-50/70 hover:!bg-emerald-100/80 !text-emerald-950 !font-semibold col-span-2 sm:col-span-1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>Načíst zbytky z pily</span>
+          </button>
         </div>
+      </div>
+
+      <!-- Informační / chybový banner aplikace -->
+      <div id="appStatusBanner" class="hidden mt-3 rounded-lg p-3 text-sm sm:text-base font-medium flex items-center justify-between gap-3 no-print">
+        <span id="appStatusBannerText"></span>
+        <button type="button" onclick="hideAppBanner()" class="btn-std btn-sm shrink-0" aria-label="Zavřít oznámení">✕</button>
       </div>
 
       <!-- Navigace záložek -->
@@ -1170,10 +1186,81 @@
     </div>
   </div>
 
+  <!-- MODAL 7: KONTROLNÍ NÁHLED ZBYTKŮ Z PILY (ŘEZNÝ PLÁN JSON) -->
+  <div id="sawRemnantsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4 no-print">
+    <div class="bg-white border border-slate-300 rounded-xl w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden shadow-xl">
+      <!-- Hlavička modálního okna -->
+      <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-950">Kontrolní náhled zbytků z pily</h2>
+        <button type="button" onclick="closeSawRemnantsModal()" class="btn-std btn-sm !text-base" aria-label="Zavřít">✕</button>
+      </div>
+
+      <!-- Obsah náhledu -->
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4">
+        <!-- Červené varování při duplicitním exportId -->
+        <div id="sawDuplicateWarning" class="hidden bg-red-50 border-2 border-red-600 text-red-900 rounded-lg p-3.5 sm:p-4 text-base sm:text-lg font-bold flex items-start sm:items-center gap-3">
+          <span class="text-xl shrink-0" aria-hidden="true">⚠️</span>
+          <span id="sawDuplicateWarningText"></span>
+        </div>
+
+        <!-- Souhrnné údaje ze zakázky (velké čitelné písmo) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 border border-slate-200 rounded-lg p-3.5 sm:p-4 bg-white">
+          <div>
+            <div class="text-xs sm:text-sm font-medium text-slate-500">Název zakázky</div>
+            <div id="sawMetaZakazka" class="text-base sm:text-lg font-bold text-slate-950 mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-xs sm:text-sm font-medium text-slate-500">Vytvoření plánu</div>
+            <div id="sawMetaDatumCas" class="text-base sm:text-lg font-bold text-slate-950 tabular-nums mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-xs sm:text-sm font-medium text-slate-500">Celkový počet položek</div>
+            <div id="sawMetaCount" class="text-base sm:text-lg font-bold text-slate-950 tabular-nums mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Tabulka načtených zbytků -->
+        <div class="tbl-wrap">
+          <table class="stock-table !text-base">
+            <thead>
+              <tr>
+                <th class="w-12 text-center !py-3">
+                  <input id="sawSelectAllCheckbox" type="checkbox" checked onchange="toggleAllSawRows(this.checked)" class="w-5 h-5 accent-emerald-600 cursor-pointer align-middle" title="Vybrat / zrušit výběr všech" />
+                </th>
+                <th class="!text-xs sm:!text-sm !py-3">Profil</th>
+                <th class="!text-xs sm:!text-sm !py-3">Jakost</th>
+                <th class="!text-xs sm:!text-sm !py-3">Délka (mm)</th>
+                <th class="!text-xs sm:!text-sm !py-3">Počet kusů</th>
+                <th class="text-right !text-xs sm:!text-sm !py-3">Hmotnost (kg)</th>
+              </tr>
+            </thead>
+            <tbody id="sawRemnantsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Spodní lišta s akcemi -->
+      <div class="px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div id="sawRemnantsFooterSummary" class="text-sm sm:text-base font-semibold text-slate-800 tabular-nums">
+          Vybráno k uložení: 0 položek · 0 ks · 0,0 kg
+        </div>
+        <div class="flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeSawRemnantsModal()" class="btn-std !h-11 !px-5 !text-base">
+            Zrušit
+          </button>
+          <button type="button" onclick="saveSawRemnantsToStock()" class="inline-flex items-center justify-center gap-2 h-11 px-5 text-base font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 border border-emerald-700 rounded-lg cursor-pointer transition">
+            Uložit a aktualizovat sklad
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'rikvan_sklad_v2';
     const META_KEY = 'rikvan_sklad_meta_v2';
     const API_KEY_STORAGE = 'rikvan_gemini_api_key';
+    const PROCESSED_SAW_EXPORTS_KEY = 'rikvan_processed_saw_exports_v1';
     const IDB_NAME = 'rikvan_sklad_fs_db';
     const IDB_STORE = 'handles';
     const apiKey = "";
@@ -1354,9 +1441,9 @@
     let manualQueue = [];
     let scanQueue = [];
     let scannedResults = [];
+    let sawImportState = null;
     let pcDirectoryHandle = null;
-
-    /* Pomocné formátovací funkce */
+    let bannerTimeout = null;
     function fmtNum(val, dec = 2) {
       const n = Number(val) || 0;
       return n.toLocaleString('cs-CZ', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -1439,11 +1526,12 @@
 
     function computeKgPerMeter(item) {
       if (item.calcType === 'fixed') return 0;
+      if (item.calcType === 'custom_kgm') return Number(item.customKgPerM) || 0;
       if (item.calcType === 'en_profile') {
         const key = String(item.enProfile || item.name || '').trim();
         if (EN_PROFILES_KGM[key] != null) return EN_PROFILES_KGM[key];
         const found = Object.keys(EN_PROFILES_KGM).find(k => normalizeSearch(k) === normalizeSearch(key));
-        return found ? EN_PROFILES_KGM[found] : 0;
+        return found ? EN_PROFILES_KGM[found] : (Number(item.customKgPerM) || 0);
       }
       const rho = getDensityByGrade(item.grade);
       const d1 = Number(item.dim1) || 0;
@@ -1732,6 +1820,7 @@
               <td>
                 <div class="font-semibold text-slate-900">${escapeHtml(item.name)}</div>
                 <div class="text-xs text-slate-500">${escapeHtml(item.category)}</div>
+                ${item.note ? `<div class="text-xs text-slate-600 mt-0.5">${escapeHtml(item.note)}</div>` : ''}
               </td>
               <td><span class="${getGradeBadgeClass(item.grade)}">${escapeHtml(item.grade)}</span></td>
               <td class="whitespace-nowrap tabular-nums">
@@ -3584,6 +3673,520 @@ Vrať pouze validní JSON bez markdown obalu.`;
       pcDirectoryHandle = await loadDirHandleFromIdb();
       updatePcDirStatus();
     });
+
+    /* =====================================================================
+       IMPORT SKLADOVÝCH ZBYTKŮ Z APLIKACE ŘEZNÝ PLÁN (.JSON)
+       ===================================================================== */
+    function showAppBanner(type, message) {
+      const box = document.getElementById('appStatusBanner');
+      const textEl = document.getElementById('appStatusBannerText');
+      if (!box || !textEl) return;
+
+      clearTimeout(bannerTimeout);
+      textEl.textContent = message;
+      box.className = type === 'error'
+        ? 'mt-3 rounded-lg p-3.5 text-sm sm:text-base font-semibold flex items-center justify-between gap-3 bg-red-50 border-2 border-red-600 text-red-900 no-print'
+        : 'mt-3 rounded-lg p-3.5 text-sm sm:text-base font-semibold flex items-center justify-between gap-3 bg-emerald-50 border-2 border-emerald-600 text-emerald-950 no-print';
+      box.classList.remove('hidden');
+
+      if (type !== 'error') {
+        bannerTimeout = setTimeout(() => hideAppBanner(), 7000);
+      }
+    }
+
+    function hideAppBanner() {
+      const box = document.getElementById('appStatusBanner');
+      if (box) box.classList.add('hidden');
+    }
+
+    function triggerSawRemnantsUpload() {
+      const inp = document.getElementById('sawRemnantsFileInput');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    function formatPlanDateTimeCZ(rawVal) {
+      if (!rawVal) return fmtNowCZ();
+      const str = String(rawVal).trim();
+
+      // Již český formát DD. MM. YYYY HH:MM
+      const czMatch = str.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+      if (czMatch) {
+        const dd = czMatch[1].padStart(2, '0');
+        const mm = czMatch[2].padStart(2, '0');
+        const yyyy = czMatch[3];
+        const hh = (czMatch[4] || '00').padStart(2, '0');
+        const min = (czMatch[5] || '00').padStart(2, '0');
+        return `${dd}. ${mm}. ${yyyy} ${hh}:${min}`;
+      }
+
+      // ISO formát bez časové zóny (např. 2026-11-29T10:45:00 nebo 2026-11-29 10:45)
+      const isoLocalMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::\d{2})?)?$/);
+      if (isoLocalMatch) {
+        const dd = isoLocalMatch[3];
+        const mm = isoLocalMatch[2];
+        const yyyy = isoLocalMatch[1];
+        const hh = isoLocalMatch[4] || '00';
+        const min = isoLocalMatch[5] || '00';
+        return `${dd}. ${mm}. ${yyyy} ${hh}:${min}`;
+      }
+
+      // ISO s časovou zónou nebo timestamp
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${dd}. ${mm}. ${yyyy} ${hh}:${min}`;
+      }
+
+      return str;
+    }
+
+    function getProcessedSawExports() {
+      try {
+        const raw = localStorage.getItem(PROCESSED_SAW_EXPORTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function isSawExportAlreadyProcessed(exportId) {
+      if (!exportId) return false;
+      const list = getProcessedSawExports();
+      return list.some(entry => String(entry.exportId) === String(exportId));
+    }
+
+    function markSawExportProcessed(exportId, zakazka, datumCas) {
+      if (!exportId) return;
+      try {
+        const list = getProcessedSawExports();
+        if (!list.some(entry => String(entry.exportId) === String(exportId))) {
+          list.push({
+            exportId: String(exportId),
+            zakazka: zakazka || '',
+            datumCas: datumCas || '',
+            importedAt: fmtNowCZ()
+          });
+          localStorage.setItem(PROCESSED_SAW_EXPORTS_KEY, JSON.stringify(list));
+        }
+      } catch (e) {}
+    }
+
+    function parseSawProfile(rawProfile, grade, rawCategory, fallbackKgM) {
+      const cleanName = String(rawProfile || '').trim().replace(/\s+/g, ' ');
+      const norm = normalizeSearch(cleanName);
+
+      // 1. Shoda s normovými profily EN (HEA, HEB, I, IPE, U, UPE, L, T)
+      const enKey = Object.keys(EN_PROFILES_KGM).find(k => normalizeSearch(k) === norm);
+      if (enKey) {
+        let cat = 'Nosníky HEA/HEB/I/IPE';
+        if (enKey.startsWith('U') || enKey.startsWith('T')) cat = 'Profily U / UPE';
+        else if (enKey.startsWith('L')) cat = 'Profily L';
+        return {
+          category: cat,
+          calcType: 'en_profile',
+          name: enKey,
+          enProfile: enKey,
+          dim1: 0,
+          dim2: 0,
+          dim3: 0,
+          customKgPerM: EN_PROFILES_KGM[enKey]
+        };
+      }
+
+      // Extrakce rozměrových čísel z názvu profilu (podporuje čárku i tečku, × i x)
+      const nums = (cleanName.replace(/,/g, '.').match(/\d+(?:\.\d+)?/g) || []).map(Number);
+
+      // 2. Jekl (3 rozměry h × b × t)
+      if (/jekl|jackel|profil\s*tr|rhs|shs/i.test(cleanName) && nums.length >= 3) {
+        const [h, b, t] = nums;
+        const isSeamless = /bezesv|bezešv|10210/i.test(cleanName);
+        return {
+          category: 'Jekly',
+          calcType: isSeamless ? 'rhs_10210' : 'rhs_10219',
+          name: cleanName,
+          enProfile: '',
+          dim1: h,
+          dim2: b,
+          dim3: t,
+          customKgPerM: Number(fallbackKgM) || 0
+        };
+      }
+
+      // 3. Trubka (2 rozměry D × t)
+      if (/trubk|tr\b|pipe/i.test(cleanName) && nums.length >= 2) {
+        const [D, t] = nums;
+        return {
+          category: 'Trubky',
+          calcType: 'tube',
+          name: cleanName,
+          enProfile: '',
+          dim1: D,
+          dim2: t,
+          dim3: 0,
+          customKgPerM: Number(fallbackKgM) || 0
+        };
+      }
+
+      // 4. Plochá ocel / Pásovina (2 rozměry b × t)
+      if (/ploch|pasovin|pásovin|hranol/i.test(cleanName) && nums.length >= 2) {
+        const [b, t] = nums;
+        return {
+          category: 'Plochá ocel',
+          calcType: 'flat',
+          name: cleanName,
+          enProfile: '',
+          dim1: b,
+          dim2: t,
+          dim3: 0,
+          customKgPerM: Number(fallbackKgM) || 0
+        };
+      }
+
+      // 5. Kruhová ocel / Kulatina (1 rozměr Ø d)
+      if (/kruhov|kulatin|ø/i.test(cleanName) && nums.length >= 1) {
+        const [d] = nums;
+        return {
+          category: 'Kruhová ocel',
+          calcType: 'round',
+          name: cleanName,
+          enProfile: '',
+          dim1: d,
+          dim2: 0,
+          dim3: 0,
+          customKgPerM: Number(fallbackKgM) || 0
+        };
+      }
+
+      // 6. Čtvercová ocel (a × a nebo a)
+      if (/ctverc|čtverc|ctyrhran|čtyřhran/i.test(cleanName) && nums.length >= 1) {
+        const [a] = nums;
+        return {
+          category: 'Čtvercová ocel',
+          calcType: 'square',
+          name: cleanName,
+          enProfile: '',
+          dim1: a,
+          dim2: 0,
+          dim3: 0,
+          customKgPerM: Number(fallbackKgM) || 0
+        };
+      }
+
+      // 7. Šestihranná ocel (s)
+      if (/sestihran|šestihran/i.test(cleanName) && nums.length >= 1) {
+        const [s] = nums;
+        return {
+          category: 'Šestihranná ocel',
+          calcType: 'hex',
+          name: cleanName,
+          enProfile: '',
+          dim1: s,
+          dim2: 0,
+          dim3: 0,
+          customKgPerM: Number(fallbackKgM) || 0
+        };
+      }
+
+      // 8. Fallback — zachová název profilu i dodané kg/m z JSON
+      const validCat = CATEGORY_ORDER.includes(rawCategory) ? rawCategory : 'Ostatní';
+      return {
+        category: validCat,
+        calcType: Number(fallbackKgM) > 0 ? 'custom_kgm' : 'en_profile',
+        name: cleanName || 'Neznámý profil',
+        enProfile: cleanName,
+        dim1: 0,
+        dim2: 0,
+        dim3: 0,
+        customKgPerM: Number(fallbackKgM) || 0
+      };
+    }
+
+    async function handleSawRemnantsFileSelect(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      hideAppBanner();
+
+      try {
+        const text = await file.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          showAppBanner('error', `Chybný soubor „${file.name}“: Soubor nemá platný formát JSON.`);
+          return;
+        }
+
+        // Ověření struktury: "zdroj": "ReznyPlan" a pole "polozky"
+        if (!data || data.zdroj !== 'ReznyPlan' || !Array.isArray(data.polozky)) {
+          showAppBanner(
+            'error',
+            `Chybný soubor „${file.name}“: Soubor neobsahuje platnou strukturu z aplikace Řezný plán (vyžadováno "zdroj": "ReznyPlan" a pole "polozky").`
+          );
+          return;
+        }
+
+        if (data.polozky.length === 0) {
+          showAppBanner('error', `Soubor „${file.name}“ neobsahuje žádné skladové zbytky (pole "polozky" je prázdné).`);
+          return;
+        }
+
+        const exportId = data.exportId != null ? String(data.exportId).trim() : '';
+        const zakazka = String(data.zakazka || data.nazevZakazky || 'Neuvedená zakázka').trim();
+        const datumCas = formatPlanDateTimeCZ(data.datumCas || data.vytvoreno || data.datum || data.exportedAt);
+
+        const rows = data.polozky.map((rawItem, idx) => {
+          const rawProfile = rawItem.profil || rawItem.nazev || rawItem.profile || rawItem.name || `Položka ${idx + 1}`;
+          const grade = String(rawItem.jakost || rawItem.grade || rawItem.material || 'S235JR').trim() || 'S235JR';
+          const lengthMm = Math.max(1, Math.round(Number(rawItem.delkaMm ?? rawItem.delka_mm ?? rawItem.delka ?? rawItem.lengthMm ?? rawItem.length) || 0));
+          const pieces = Math.max(1, Math.round(Number(rawItem.kusy ?? rawItem.pocet ?? rawItem.pocetKusu ?? rawItem.pieces ?? rawItem.count) || 1));
+          const fallbackKgM = Number(rawItem.kgNaM ?? rawItem.kgM ?? rawItem.kg_m ?? rawItem.hmotnostNaMetr) || 0;
+          const parsedProfile = parseSawProfile(rawProfile, grade, rawItem.kategorie || rawItem.category, fallbackKgM);
+
+          return {
+            checked: true,
+            grade,
+            lengthMm,
+            pieces,
+            ...parsedProfile
+          };
+        });
+
+        sawImportState = {
+          fileName: file.name,
+          exportId,
+          zakazka,
+          datumCas,
+          isDuplicate: isSawExportAlreadyProcessed(exportId),
+          rows
+        };
+
+        renderSawRemnantsPreview();
+        document.getElementById('sawRemnantsModal').classList.remove('hidden');
+      } catch (err) {
+        showAppBanner('error', `Nepodařilo se načíst soubor zbytků: ${err.message}`);
+      }
+    }
+
+    function renderSawRemnantsPreview() {
+      if (!sawImportState) return;
+
+      // Hlavička náhledu
+      document.getElementById('sawMetaZakazka').textContent = sawImportState.zakazka;
+      document.getElementById('sawMetaDatumCas').textContent = sawImportState.datumCas;
+      document.getElementById('sawMetaCount').textContent = `${sawImportState.rows.length} položek`;
+
+      // Červené varování proti duplicitnímu naskladnění
+      const warnBox = document.getElementById('sawDuplicateWarning');
+      const warnText = document.getElementById('sawDuplicateWarningText');
+      if (sawImportState.isDuplicate) {
+        warnText.textContent = `POZOR: Tento soubor ze zakázky ${sawImportState.zakazka} už byl do skladu načten!`;
+        warnBox.classList.remove('hidden');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      const selectAllCb = document.getElementById('sawSelectAllCheckbox');
+      if (selectAllCb) {
+        selectAllCb.checked = sawImportState.rows.length > 0 && sawImportState.rows.every(r => r.checked);
+      }
+
+      const tbody = document.getElementById('sawRemnantsTableBody');
+      tbody.innerHTML = sawImportState.rows.map((row, idx) => {
+        const st = computeItemStats({
+          ...row,
+          items: [{ pieces: row.pieces, lengthMm: row.lengthMm }]
+        });
+
+        return `
+          <tr class="${row.checked ? 'bg-white' : 'bg-slate-50 opacity-60'}">
+            <td class="text-center !py-3">
+              <input type="checkbox" ${row.checked ? 'checked' : ''} onchange="toggleSawRow(${idx}, this.checked)" class="w-5 h-5 accent-emerald-600 cursor-pointer align-middle" aria-label="Vybrat položku ${escapeHtml(row.name)}" />
+            </td>
+            <td class="!py-3">
+              <div class="text-base font-bold text-slate-950">${escapeHtml(row.name)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(row.category)}${st.kgPerM > 0 ? ` · ${fmtNum(st.kgPerM, 2)} kg/m` : ''}</div>
+            </td>
+            <td class="!py-3">
+              <span class="${getGradeBadgeClass(row.grade)} !text-sm !px-2.5 !py-1">${escapeHtml(row.grade)}</span>
+            </td>
+            <td class="!py-3">
+              <div class="flex items-center gap-1.5">
+                <input type="number" min="1" step="1" value="${row.lengthMm}" oninput="updateSawRowField(${idx}, 'lengthMm', this.value)" class="inp-std !h-10 !w-28 sm:!w-32 !text-base font-semibold tabular-nums" aria-label="Délka v mm" />
+                <span class="text-sm text-slate-500">mm</span>
+              </div>
+            </td>
+            <td class="!py-3">
+              <div class="flex items-center gap-1.5">
+                <input type="number" min="0" step="1" value="${row.pieces}" oninput="updateSawRowField(${idx}, 'pieces', this.value)" class="inp-std !h-10 !w-20 sm:!w-24 !text-base font-semibold tabular-nums" aria-label="Počet kusů" />
+                <span class="text-sm text-slate-500">ks</span>
+              </div>
+            </td>
+            <td id="sawRowWeight-${idx}" class="text-right !py-3 text-base font-bold text-slate-950 tabular-nums whitespace-nowrap">
+              ${fmtNum(st.totalKg, 1)} kg
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      updateSawRemnantsSummary();
+    }
+
+    function toggleAllSawRows(checked) {
+      if (!sawImportState) return;
+      sawImportState.rows.forEach(r => { r.checked = Boolean(checked); });
+      renderSawRemnantsPreview();
+    }
+
+    function toggleSawRow(idx, checked) {
+      if (!sawImportState || !sawImportState.rows[idx]) return;
+      sawImportState.rows[idx].checked = Boolean(checked);
+      renderSawRemnantsPreview();
+    }
+
+    function updateSawRowField(idx, field, val) {
+      if (!sawImportState || !sawImportState.rows[idx]) return;
+      const numVal = Math.max(0, Math.round(Number(val) || 0));
+      sawImportState.rows[idx][field] = numVal;
+
+      const row = sawImportState.rows[idx];
+      const st = computeItemStats({
+        ...row,
+        items: [{ pieces: row.pieces, lengthMm: row.lengthMm }]
+      });
+      const weightCell = document.getElementById(`sawRowWeight-${idx}`);
+      if (weightCell) {
+        weightCell.textContent = `${fmtNum(st.totalKg, 1)} kg`;
+      }
+      updateSawRemnantsSummary();
+    }
+
+    function updateSawRemnantsSummary() {
+      const footer = document.getElementById('sawRemnantsFooterSummary');
+      if (!footer || !sawImportState) return;
+
+      let selectedRows = 0;
+      let totalPieces = 0;
+      let totalMeters = 0;
+      let totalKg = 0;
+
+      sawImportState.rows.forEach(row => {
+        if (!row.checked || row.pieces <= 0 || row.lengthMm <= 0) return;
+        const st = computeItemStats({
+          ...row,
+          items: [{ pieces: row.pieces, lengthMm: row.lengthMm }]
+        });
+        selectedRows += 1;
+        totalPieces += st.totalPieces;
+        totalMeters += st.totalMeters;
+        totalKg += st.totalKg;
+      });
+
+      footer.textContent = `Vybráno k uložení: ${selectedRows} položek · ${fmtInt(totalPieces)} ks · ${fmtNum(totalMeters, 2)} m · ${fmtNum(totalKg, 1)} kg`;
+    }
+
+    function closeSawRemnantsModal() {
+      document.getElementById('sawRemnantsModal').classList.add('hidden');
+      sawImportState = null;
+    }
+
+    function saveSawRemnantsToStock() {
+      if (!sawImportState) return;
+
+      const validSelected = sawImportState.rows.filter(r => r.checked && Number(r.pieces) > 0 && Number(r.lengthMm) > 0);
+      if (validSelected.length === 0) {
+        showAppBanner('error', 'Nebyla vybrána žádná položka s počtem kusů větším než 0.');
+        closeSawRemnantsModal();
+        return;
+      }
+
+      const originRecord = `Zbytek ze zakázky: ${sawImportState.zakazka} (${sawImportState.datumCas})`;
+      const today = todayISO();
+      let mergedCount = 0;
+      let createdCount = 0;
+      let addedPiecesTotal = 0;
+      let addedKgTotal = 0;
+
+      validSelected.forEach((row, idx) => {
+        const targetProfileNorm = normalizeSearch(row.enProfile || row.name);
+        const targetGradeNorm = normalizeSearch(row.grade);
+        const targetLenMm = Math.round(Number(row.lengthMm));
+        const addPieces = Math.round(Number(row.pieces));
+
+        // Hledání karty se shodným profilem, jakostí a přesnou délkou v mm
+        let matchedCard = null;
+        let matchedLenRow = null;
+
+        for (const card of stockData) {
+          if (card.calcType === 'fixed') continue;
+          const cardProfileNorm = normalizeSearch(card.enProfile || card.name);
+          const cardGradeNorm = normalizeSearch(card.grade);
+          if (cardProfileNorm === targetProfileNorm && cardGradeNorm === targetGradeNorm && Array.isArray(card.items)) {
+            const exactRow = card.items.find(it => Math.round(Number(it.lengthMm)) === targetLenMm);
+            if (exactRow) {
+              matchedCard = card;
+              matchedLenRow = exactRow;
+              break;
+            }
+          }
+        }
+
+        const itemStats = computeItemStats({
+          ...row,
+          items: [{ pieces: addPieces, lengthMm: targetLenMm }]
+        });
+        addedPiecesTotal += addPieces;
+        addedKgTotal += itemStats.totalKg;
+
+        if (matchedCard && matchedLenRow) {
+          // Přičíst kusy ke stávající délce a aktualizovat poznámku/historii
+          matchedLenRow.pieces = (Number(matchedLenRow.pieces) || 0) + addPieces;
+          if (!matchedCard.note) {
+            matchedCard.note = originRecord;
+          } else if (!matchedCard.note.includes(originRecord)) {
+            matchedCard.note = `${matchedCard.note} | ${originRecord}`;
+          }
+          mergedCount += 1;
+        } else {
+          // Vytvořit novou skladovou položku
+          stockData.push({
+            id: `remnant-${Date.now()}-${idx}`,
+            category: row.category,
+            calcType: row.calcType,
+            name: row.name,
+            dim1: row.dim1 || 0,
+            dim2: row.dim2 || 0,
+            dim3: row.dim3 || 0,
+            enProfile: row.enProfile || '',
+            customKgPerM: row.customKgPerM || 0,
+            grade: row.grade,
+            purchaseDate: today,
+            addedDate: today,
+            note: originRecord,
+            items: [{ pieces: addPieces, lengthMm: targetLenMm }]
+          });
+          createdCount += 1;
+        }
+      });
+
+      // Zápis exportId do seznamu zpracovaných importů
+      markSawExportProcessed(sawImportState.exportId, sawImportState.zakazka, sawImportState.datumCas);
+
+      const zakazkaLabel = sawImportState.zakazka;
+      saveStockData(`Zbytky z pily (${zakazkaLabel})`);
+      closeSawRemnantsModal();
+
+      showAppBanner(
+        'success',
+        `Sklad byl aktualizován ze zakázky „${zakazkaLabel}“: naskladněno ${fmtInt(addedPiecesTotal)} ks (${fmtNum(addedKgTotal, 1)} kg) — sloučeno ${mergedCount}×, nově vytvořeno ${createdCount}×.`
+      );
+    }
   </script>
 </body>
 </html>
