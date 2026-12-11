@@ -747,7 +747,7 @@
           Volitelné: Pokud chcete skenovat dodací listy fotkou nebo PDF, vložte svůj klíč z Google AI Studia.
         </p>
         <div class="flex flex-col sm:flex-row gap-2 max-w-2xl">
-          <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="inp-std" />
+          <input id="apiKeyInput" type="password" placeholder="AQ.... nebo AIzaSy..." class="inp-std" />
           <div class="flex gap-2">
             <button type="button" onclick="saveUserApiKey()" class="btn-std">Uložit klíč</button>
             <button type="button" onclick="clearUserApiKey()" class="btn-std">Smazat</button>
@@ -3088,10 +3088,13 @@
       let lastErr = null;
 
       for (const model of models) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
         const resp = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key
+          },
           body: JSON.stringify({
             contents: [{ parts }],
             generationConfig: { temperature: 0.1 }
@@ -3145,8 +3148,8 @@
         statusEl.textContent = 'Chybí Gemini API klíč — zadejte jej prosím v záložce „4. Cloud, PIN a záloha“ a zkuste to znovu.';
         return;
       }
-      if (!key.startsWith('AIza')) {
-        statusEl.textContent = 'Uložený Gemini API klíč nemá správný tvar (musí začínat „AIza...“). Opravte jej v záložce „4. Cloud, PIN a záloha“.';
+      if (!key.startsWith('AIza') && !key.startsWith('AQ.')) {
+        statusEl.textContent = 'Uložený Gemini API klíč nemá správný tvar (musí začínat „AQ....“ nebo „AIza...“). Opravte jej v záložce „4. Cloud, PIN a záloha“.';
         return;
       }
 
@@ -3478,10 +3481,10 @@ Pravidla pro čtení různých dodacích listů:
       localStorage.setItem(API_KEY_STORAGE, val);
       document.getElementById('apiKeyInput').value = val;
       updateApiKeyStatus();
-      if (!val.startsWith('AIza')) {
-        showAppBanner('error', 'Pozor: Gemini API klíč obvykle začíná znaky „AIza...“. Zkontrolujte, zda jste nevložil jiný text.');
+      if (!val.startsWith('AIza') && !val.startsWith('AQ.')) {
+        showAppBanner('error', 'Pozor: Gemini API klíč obvykle začíná znaky „AQ....“ nebo „AIza...“. Zkontrolujte, zda jste nevložil jiný text.');
       } else {
-        showAppBanner('success', 'Gemini API klíč byl uložen.');
+        showAppBanner('success', 'Gemini API klíč byl úspěšně uložen.');
       }
     }
     function clearUserApiKey() {
