@@ -2903,32 +2903,143 @@
       });
     }
 
-    function readPdfAsBase64(file) {
+    function detectMimeFromBase64(base64, fallbackMime) {
+      if (!base64) return fallbackMime || 'application/octet-stream';
+      if (base64.startsWith('JVBERi')) return 'application/pdf';
+      if (base64.startsWith('/9j/')) return 'image/jpeg';
+      if (base64.startsWith('iVBORw')) return 'image/png';
+      if (base64.startsWith('UklGR')) return 'image/webp';
+      return fallbackMime || 'application/pdf';
+    }
+
+    function readFileRawAsBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
-          const base64 = String(ev.target.result).split(',')[1];
-          resolve({ base64, mimeType: 'application/pdf', newBytes: file.size, dims: 'PDF doklad' });
+          const resultStr = String(ev.target.result || '');
+          const commaIdx = resultStr.indexOf(',');
+          const base64 = commaIdx >= 0 ? resultStr.slice(commaIdx + 1).trim() : '';
+          resolve(base64);
         };
-        reader.onerror = reject;
+        reader.onerror = () => reject(new Error('Soubor se nepodařilo přečíst ze zařízení.'));
         reader.readAsDataURL(file);
       });
+    }
+
+    function loadPdfJsLib() {
+      return new Promise((resolve, reject) => {
+        if (window.pdfjsLib) {
+          resolve(window.pdfjsLib);
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        script.async = true;
+        script.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          } else {
+            reject(new Error('Knihovnu pro převod PDF se nepodařilo načíst.'));
+          }
+        };
+        script.onerror = () => reject(new Error('Nelze načíst knihovnu PDF.js pro převod skenu.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function convertPdfBase64ToJpegs(base64, maxPages = 4) {
+      const pdfjsLib = await loadPdfJsLib();
+      const binaryStr = atob(base64);
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+
+      const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+      const pagesToRender = Math.min(pdfDoc.numPages, maxPages);
+      const jpegList = [];
+
+      for (let pageNum = 1; pageNum <= pagesToRender; pageNum++) {
+        const page = await pdfDoc.getPage(pageNum);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.0, 1800 / Math.max(baseViewport.width, baseViewport.height, 1));
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        jpegList.push({
+          mimeType: 'image/jpeg',
+          base64: dataUrl.split(',')[1]
+        });
+      }
+      return jpegList;
     }
 
     async function handleScanFilesSelected(fileList) {
       if (!fileList || !fileList.length) return;
       for (const f of Array.from(fileList)) {
-        const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
-        const processed = isPdf ? await readPdfAsBase64(f) : await optimizeImageFile(f);
-        scanQueue.push({
-          name: f.name,
-          origBytes: f.size,
-          newBytes: processed.newBytes,
-          dims: processed.dims,
-          mimeType: processed.mimeType,
-          base64: processed.base64,
-          status: 'Čeká na přečtení'
-        });
+        try {
+          const rawBase64 = await readFileRawAsBase64(f);
+          if (!rawBase64) {
+            scanQueue.push({
+              name: f.name,
+              origBytes: f.size,
+              newBytes: 0,
+              dims: 'Prázdný soubor',
+              mimeType: 'application/pdf',
+              base64: '',
+              status: 'Chyba: Soubor je prázdný (zkuste jej uložit do mobilu a vybrat znovu)'
+            });
+            continue;
+          }
+
+          const detectedMime = detectMimeFromBase64(
+            rawBase64,
+            f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg')
+          );
+
+          if (detectedMime.startsWith('image/')) {
+            const processed = await optimizeImageFile(f);
+            scanQueue.push({
+              name: f.name,
+              origBytes: f.size,
+              newBytes: processed.newBytes,
+              dims: processed.dims || 'Obrázek',
+              mimeType: processed.mimeType,
+              base64: processed.base64,
+              status: 'Čeká na přečtení'
+            });
+          } else {
+            scanQueue.push({
+              name: f.name,
+              origBytes: f.size,
+              newBytes: f.size,
+              dims: 'PDF doklad',
+              mimeType: 'application/pdf',
+              base64: rawBase64,
+              status: 'Čeká na přečtení'
+            });
+          }
+        } catch (err) {
+          scanQueue.push({
+            name: f.name,
+            origBytes: f.size,
+            newBytes: 0,
+            dims: '',
+            mimeType: 'application/pdf',
+            base64: '',
+            status: `Chyba načtení souboru (${err.message})`
+          });
+        }
       }
       const inpPdf = document.getElementById('scanPdfInput');
       const inpImg = document.getElementById('scanImageInput');
@@ -2968,8 +3079,60 @@
     }
 
     function getActiveGeminiKey() {
-      const userKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+      const userKey = (localStorage.getItem(API_KEY_STORAGE) || '').replace(/\s+/g, '').trim();
       return userKey || apiKey;
+    }
+
+    async function callGeminiScanApi(key, parts) {
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let lastErr = null;
+
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { temperature: 0.1 }
+          })
+        });
+
+        if (resp.ok) {
+          return await resp.json();
+        }
+
+        let apiMsg = '';
+        let apiReason = '';
+        try {
+          const errJson = await resp.json();
+          apiMsg = errJson?.error?.message || '';
+          const details = Array.isArray(errJson?.error?.details) ? errJson.error.details : [];
+          apiReason = details.map(d => d.reason).filter(Boolean).join(', ');
+        } catch (e) {}
+
+        const isKeyError =
+          resp.status === 401 ||
+          resp.status === 403 ||
+          /API_KEY_INVALID|API key not valid|API key expired/i.test(`${apiMsg} ${apiReason}`);
+
+        if (isKeyError) {
+          const err = new Error('Neplatný Gemini API klíč – zkontrolujte jej v záložce „4. Cloud, PIN a záloha“.');
+          err.isKeyError = true;
+          err.status = resp.status;
+          throw err;
+        }
+
+        lastErr = new Error(apiMsg ? `HTTP ${resp.status}: ${apiMsg}` : `HTTP ${resp.status}`);
+        lastErr.status = resp.status;
+
+        // Při HTTP 400 (chyba dokumentu/formátu) nezkoušíme jiný model, rovnou vrátíme chybu pro PDF→JPG zálohu
+        if (resp.status === 400) {
+          throw lastErr;
+        }
+      }
+
+      throw lastErr || new Error('Nepodařilo se spojit s Gemini AI.');
     }
 
     async function runAiScanAll() {
@@ -2982,9 +3145,12 @@
         statusEl.textContent = 'Chybí Gemini API klíč — zadejte jej prosím v záložce „4. Cloud, PIN a záloha“ a zkuste to znovu.';
         return;
       }
+      if (!key.startsWith('AIza')) {
+        statusEl.textContent = 'Uložený Gemini API klíč nemá správný tvar (musí začínat „AIza...“). Opravte jej v záložce „4. Cloud, PIN a záloha“.';
+        return;
+      }
 
       btn.disabled = true;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
 
       const promptText = `Jsi expert na hutní materiál a dodací listy různých dodavatelů (Ferona, Raven, Kondor, Kofi, lokální sklady, účtenky i tabulkové PDF).
 Přečti tento dodací list / fakturu a vrať POUZE čistý validní JSON objekt bez markdownu s touto strukturou:
@@ -3015,26 +3181,43 @@ Pravidla pro čtení různých dodacích listů:
 
       for (let i = 0; i < scanQueue.length; i++) {
         const item = scanQueue[i];
+        if (!item.base64) {
+          item.status = 'Přeskočeno: prázdný nebo nečitelný soubor';
+          renderScanQueue();
+          continue;
+        }
+
         item.status = 'Čtu dodací list...';
         renderScanQueue();
         statusEl.textContent = `Zpracovávám dodací list ${i + 1} z ${scanQueue.length}: ${item.name}...`;
 
         try {
-          const resp = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: promptText },
-                  { inlineData: { mimeType: item.mimeType, data: item.base64 } }
-                ]
-              }]
-            })
-          });
+          let json;
+          try {
+            json = await callGeminiScanApi(key, [
+              { text: promptText },
+              { inlineData: { mimeType: item.mimeType, data: item.base64 } }
+            ]);
+          } catch (firstErr) {
+            // Automatická záloha: pokud API odmítne mobilní PDF chybou 400 (a nejde o chybu klíče), převedeme PDF na JPG stránky
+            if (item.mimeType === 'application/pdf' && firstErr.status === 400 && !firstErr.isKeyError) {
+              item.status = 'Převádím PDF sken na obrázek a zkouším znovu...';
+              renderScanQueue();
+              statusEl.textContent = `PDF sken „${item.name}“ převádím na obrázek pro přesnější čtení...`;
 
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          const json = await resp.json();
+              const pages = await convertPdfBase64ToJpegs(item.base64, 4);
+              if (!pages.length) throw firstErr;
+
+              const imgParts = [{ text: promptText }];
+              pages.forEach(p => {
+                imgParts.push({ inlineData: { mimeType: p.mimeType, data: p.base64 } });
+              });
+              json = await callGeminiScanApi(key, imgParts);
+            } else {
+              throw firstErr;
+            }
+          }
+
           const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
           const fenceRe = new RegExp('\\x60{3}(?:json)?', 'gi');
           const cleaned = rawText.replace(fenceRe, '').trim();
@@ -3289,10 +3472,17 @@ Pravidla pro čtení různých dodacích listů:
 
     /* API klíč */
     function saveUserApiKey() {
-      const val = document.getElementById('apiKeyInput').value.trim();
+      const raw = document.getElementById('apiKeyInput').value || '';
+      const val = raw.replace(/\s+/g, '').trim();
       if (!val) return;
       localStorage.setItem(API_KEY_STORAGE, val);
+      document.getElementById('apiKeyInput').value = val;
       updateApiKeyStatus();
+      if (!val.startsWith('AIza')) {
+        showAppBanner('error', 'Pozor: Gemini API klíč obvykle začíná znaky „AIza...“. Zkontrolujte, zda jste nevložil jiný text.');
+      } else {
+        showAppBanner('success', 'Gemini API klíč byl uložen.');
+      }
     }
     function clearUserApiKey() {
       localStorage.removeItem(API_KEY_STORAGE);
